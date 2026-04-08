@@ -1,0 +1,32 @@
+from config import MAX_PLAYERS_PER_MATCH
+
+class Match:
+    def __init__(
+        self,
+        match_id,
+        max_players = MAX_PLAYERS_PER_MATCH,
+        players_by_id = None,
+        started = False
+    ):
+        if players_by_id is None:
+            players_by_id = {}
+            
+        self.match_id = match_id
+        self.max_players = max_players
+        self.players_by_id = players_by_id
+        self.started = started
+        
+    def add_player(self, player):
+        
+        if(self.is_full()):
+            return False
+        
+        if( player.player_id in self.players_by_id):
+            return False
+            
+        self.players_by_id[player.player_id] = player
+        return True
+        
+
+    def is_full(self):
+        return len(self.players_by_id) >= self.max_players
