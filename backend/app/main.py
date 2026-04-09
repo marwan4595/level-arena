@@ -1,5 +1,7 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from backend.app.core.game_server import GameServer
+from backend.app.models.player import Player
+from backend.app.schemas.player_requests import CreatePlayerRequest
 
 app = FastAPI()
 
@@ -21,3 +23,26 @@ def create_or_get_match(match_id):
         "players_count": len(match.players_by_id),
         "started": match.started
         }
+    
+@app.post("/add_player_to_match/{match_id}")
+def add_player_to_match(match_id, data:CreatePlayerRequest):
+    match = game_server.get_match(match_id)
+    if(match is None):
+        raise HTTPException(status_code=404, detail="la partie avec ce match_id n'existe pas")
+    else:
+        player = Player(
+            player_id = data.player_id,
+            username = data.username
+        )
+        player_added = match.add_player(player)
+        if(player_added):
+            return {
+                "match_id": match_id,
+                "player_id": player.player_id,
+                "username": player.username,
+                "players_count": len(match.players_by_id)
+            }
+        else:
+            raise HTTPException(status_code=400, detail="le joueur n'a pas pu être ajouté")
+        
+    

@@ -1,6 +1,6 @@
-from config import DEFAULT_PLAYER_HP
-from config import DEFAULT_SPAWN_X
-from config import DEFAULT_SPAWN_Y
+from backend.app.config import DEFAULT_PLAYERS_HP
+from backend.app.config import DEFAULT_SPAWN_X
+from backend.app.config import DEFAULT_SPAWN_Y
 
 class Player:
     def __init__(
@@ -9,7 +9,7 @@ class Player:
         username,
         x = DEFAULT_SPAWN_X,
         y = DEFAULT_SPAWN_Y,
-        hp = DEFAULT_PLAYER_HP,
+        hp = DEFAULT_PLAYERS_HP,
         is_alive = True    
     ):
         self.player_id = player_id
