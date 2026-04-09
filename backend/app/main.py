@@ -6,5 +6,5 @@ app = FastAPI()
 game_server = GameServer()
 
 @app.get("/health")
-def test():
+def get_health():
     return {"status": "ok"}
