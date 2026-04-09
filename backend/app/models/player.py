@@ -19,3 +19,13 @@ class Player:
         self.hp = hp
         self.is_alive = is_alive
     
+    def player_info(self):
+        return {
+            "player_id": self.player_id,
+            "username": self.username,
+            "position_x": self.x,
+            "position_y": self.y,
+            "player_hp": self.hp,
+            "is_alive": self.is_alive
+        }
+    
