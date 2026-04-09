@@ -1,4 +1,4 @@
-import FastAPI
+from fastapi import FastAPI
 from backend.app.core.game_server import GameServer
 
 app = FastAPI()

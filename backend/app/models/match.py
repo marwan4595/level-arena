@@ -1,4 +1,4 @@
-from config import MAX_PLAYERS_PER_MATCH
+from backend.app.config import MAX_PLAYERS_PER_MATCH
 
 class Match:
     def __init__(
