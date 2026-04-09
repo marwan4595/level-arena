@@ -54,5 +54,18 @@ def get_match_info(match_id):
         raise HTTPException(status_code=404, detail="le match n'existe pas")
     
     return match.match_info()
+
+@app.post("/start_match/{match_id}")
+def start_match(match_id):
+    match = game_server.get_match(match_id)
+    
+    if(match is None):
+        raise HTTPException(status_code=404, detail="le match n'existe pas")
+    game_started = match.start_match()
+    
+    if not game_started:
+        raise HTTPException(status_code=400, detail="Le match ne peut pas être démarré.")
+    
+    return match.match_info()
         
     
