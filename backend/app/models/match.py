@@ -30,3 +30,12 @@ class Match:
 
     def is_full(self):
         return len(self.players_by_id) >= self.max_players
+    
+    def match_info(self):
+        return {
+            "match_id": self.match_id,
+            "max_players": self.max_players,
+            "players_count": len(self.players_by_id),
+            "players": [player.player_info() for player in self.players_by_id.values()],
+            "started": self.started
+        }

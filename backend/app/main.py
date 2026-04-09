@@ -14,7 +14,7 @@ def get_health():
         "matches_count": len(game_server.matches_by_id)
         }
     
-@app.post("/matches/{match_id}")
+@app.post("/create_or_get_match/{match_id}")
 def create_or_get_match(match_id):
     match = game_server.create_match(match_id)
     return {
@@ -44,5 +44,15 @@ def add_player_to_match(match_id, data:CreatePlayerRequest):
             }
         else:
             raise HTTPException(status_code=400, detail="le joueur n'a pas pu être ajouté")
+        
+
+@app.get("/get_match_info/{match_id}")
+def get_match_info(match_id):
+    match = game_server.get_match(match_id)
+    
+    if match is None:
+        raise HTTPException(status_code=404, detail="le match n'existe pas")
+    
+    return match.match_info()
         
     
