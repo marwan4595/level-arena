@@ -47,6 +47,6 @@ class Match:
         if not self.can_start():
             return False
         
-        self.started : True
+        self.started = True
         return True
         
