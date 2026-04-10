@@ -6,7 +6,8 @@ class Match:
         match_id,
         max_players = MAX_PLAYERS_PER_MATCH,
         players_by_id = None,
-        started = False
+        started = False,
+        game_map = None
     ):
         if players_by_id is None:
             players_by_id = {}
@@ -15,6 +16,7 @@ class Match:
         self.max_players = max_players
         self.players_by_id = players_by_id
         self.started = started
+        self.game_map = game_map
         
     def add_player(self, player):
         
@@ -37,7 +39,8 @@ class Match:
             "max_players": self.max_players,
             "players_count": len(self.players_by_id),
             "players": [player.player_info() for player in self.players_by_id.values()],
-            "started": self.started
+            "started": self.started,
+            "game_map": self.game_map.map_info()
         }
         
     def can_start(self):
