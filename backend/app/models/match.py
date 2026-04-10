@@ -49,4 +49,13 @@ class Match:
         
         self.started = True
         return True
+    
+    def move_player(self, player_id, direction):
+        if not self.started or player_id not in self.players_by_id:
+            return False
+        
+        player = self.players_by_id[player_id]
+        
+        return player.move(direction)
+        
         
