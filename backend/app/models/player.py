@@ -28,4 +28,20 @@ class Player:
             "player_hp": self.hp,
             "is_alive": self.is_alive
         }
-    
+        
+    def move(self, direction):
+        match direction:
+            case "up":
+                self.y -= 1 # deplacement ecran de pygame en temps normal c'est l'inverse (+= 1)
+                return True
+            case "down":
+                self.y += 1
+                return True
+            case "left":
+                self.x -= 1
+                return True
+            case "right":
+                self.x += 1
+                return True
+            case _:
+                return False
