@@ -1,7 +1,7 @@
 from fastapi import FastAPI, HTTPException
 from backend.app.core.game_server import GameServer
 from backend.app.models.player import Player
-from backend.app.schemas.player_requests import CreatePlayerRequest
+from backend.app.schemas.player_requests import CreatePlayerRequest, MovePlayerRequest
 
 app = FastAPI()
 
@@ -65,6 +65,20 @@ def start_match(match_id):
     
     if not game_started:
         raise HTTPException(status_code=400, detail="Le match ne peut pas être démarré.")
+    
+    return match.match_info()
+
+@app.post("/move_player/{match_id}")
+def move_player(match_id, data:MovePlayerRequest):
+    match = game_server.get_match(match_id)
+    
+    if match is None:
+        raise HTTPException(status_code=404, detail="le match n'existe pas")
+    
+    result = match.move_player(data.player_id, data.direction)
+    
+    if not result:
+        raise HTTPException(status_code=400, detail="impossible de bouger le player")
     
     return match.match_info()
         
