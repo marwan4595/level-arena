@@ -3,7 +3,7 @@ class GameMap:
         self,
         map_id,
         name,
-        tmx_path
+        tmx_path,
         ):
         self.map_id = map_id
         self.name = name
