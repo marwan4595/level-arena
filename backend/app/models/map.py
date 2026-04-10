@@ -1,17 +1,17 @@
 class GameMap:
     def __init__(
         self,
-        id,
+        map_id,
         name,
         tmx_path
         ):
-        self.id = id
+        self.map_id = map_id
         self.name = name
         self.tmx_path = tmx_path
         
     def map_info(self):
         return {
-            "id": self.id,
+            "id": self.map_id,
             "name": self.name,
             "tmx_path": self.tmx_path
         }
