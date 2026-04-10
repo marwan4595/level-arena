@@ -1,14 +1,19 @@
+from backend.app.models.map import GameMap
 from backend.app.models.match import Match
 
 class GameServer:
     def __init__(
         self,
-        matches_by_id = None
+        matches_by_id = None,
+        maps_by_id = None
         ):
         if matches_by_id is None:
             matches_by_id = {}
+        if maps_by_id is None:
+            maps_by_id = {}
         
         self.matches_by_id = matches_by_id
+        self.maps_by_id = maps_by_id
         
     def create_match(self, match_id):
         if (match_id in self.matches_by_id):
@@ -21,5 +26,19 @@ class GameServer:
     def get_match(self, match_id):
         if (match_id in self.matches_by_id):
             return self.matches_by_id[match_id]
+        else:
+            return None
+        
+    def create_map(self, map):
+        if(map.map_id in self.maps_by_id):
+            return self.maps_by_id[map.map_id]
+        else:
+            new_map = GameMap(map.map_id, map.name)
+            self.maps_by_id[map.map_id] = new_map
+            return new_map
+        
+    def get_map(self, map_id):
+        if (map_id in self.maps_by_id):
+            return self.matches_by_id[map_id]
         else:
             return None
