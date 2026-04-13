@@ -50,7 +50,7 @@ class GameServer:
         
     def create_user(self, user):
         if user.user_id in self.users_by_id:
-            return self.users_by_id[user.user_id]
+            return None
         else:
             user = User(user.user_id, user.username)
             self.users_by_id[user.user_id] = user

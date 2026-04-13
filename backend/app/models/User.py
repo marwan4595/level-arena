@@ -6,3 +6,9 @@ class User:
     ):    
         self.user_id = user_id
         self.username = username
+        
+    def user_info(self):
+        return {
+            "user_id": self.user_id,
+            "username": self.username
+        }

@@ -1,9 +1,11 @@
 from fastapi import FastAPI, HTTPException
 from backend.app.core.game_server import GameServer
+from backend.app.models.User import User
 from backend.app.models.map import GameMap
-from backend.app.models.player import Player
+from backend.app.models.MatchPlayer import MatchPlayer
 from backend.app.schemas.map_requests import CreateMapRequest
-from backend.app.schemas.player_requests import CreatePlayerRequest, MovePlayerRequest
+from backend.app.schemas.player_requests import AddPlayerToMatchRequest, CreatePlayerRequest, MovePlayerRequest
+from backend.app.schemas.user_requests import CreateUserRequest
 
 app = FastAPI()
 
@@ -16,6 +18,16 @@ def get_health():
         "matches_count": len(game_server.matches_by_id)
         }
     
+@app.post("/register")
+def register(data:CreateUserRequest):
+    user = User(data.user_id, data.username)
+    result = game_server.create_user(user)
+    
+    if result is None:
+        raise HTTPException(status_code=400, detail="utilisateur déjà existant")
+    return result.user_info()
+    
+    
 @app.post("/create_or_get_match/{match_id}")
 def create_or_get_match(match_id):
     match = game_server.create_match(match_id)
@@ -27,21 +39,20 @@ def create_or_get_match(match_id):
         }
     
 @app.post("/add_player_to_match/{match_id}")
-def add_player_to_match(match_id, data:CreatePlayerRequest):
+def add_player_to_match(match_id, data:AddPlayerToMatchRequest):
     match = game_server.get_match(match_id)
     if(match is None):
         raise HTTPException(status_code=404, detail="la partie avec ce match_id n'existe pas")
     else:
-        player = Player(
-            player_id = data.player_id,
-            username = data.username
+        player = MatchPlayer(
+            player_id = data.user_id
         )
         player_added = match.add_player(player)
         if(player_added):
             return {
                 "match_id": match_id,
                 "player_id": player.player_id,
-                "username": player.username,
+                "username": player.user.username,
                 "players_count": len(match.players_by_id)
             }
         else:
