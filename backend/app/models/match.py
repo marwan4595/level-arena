@@ -44,7 +44,7 @@ class Match:
         }
         
     def can_start(self):
-        return not self.started and len(self.players_by_id) > 0
+        return not self.started and len(self.players_by_id) > 0 and self.game_map is not None
     
     def start_match(self):
         if not self.can_start():
