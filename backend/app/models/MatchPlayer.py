@@ -2,30 +2,33 @@ from backend.app.config import DEFAULT_PLAYERS_HP
 from backend.app.config import DEFAULT_SPAWN_X
 from backend.app.config import DEFAULT_SPAWN_Y
 
-class Player:
+class MatchPlayer:
     def __init__(
         self,
         player_id,
-        username,
+        user,
         x = DEFAULT_SPAWN_X,
         y = DEFAULT_SPAWN_Y,
         hp = DEFAULT_PLAYERS_HP,
-        is_alive = True    
+        score = 0,
+        is_alive = True,    
     ):
         self.player_id = player_id
-        self.username = username
+        self.user = user
         self.x = x
         self.y = y
         self.hp = hp
+        self.score = score
         self.is_alive = is_alive
     
     def player_info(self):
         return {
             "player_id": self.player_id,
-            "username": self.username,
+            "player_username": self.user.username,
             "position_x": self.x,
             "position_y": self.y,
             "player_hp": self.hp,
+            "player_score": self.score,
             "is_alive": self.is_alive
         }
         
