@@ -1,3 +1,4 @@
+from backend.app.models.User import User
 from backend.app.models.map import GameMap
 from backend.app.models.match import Match
 
@@ -5,15 +6,19 @@ class GameServer:
     def __init__(
         self,
         matches_by_id = None,
-        maps_by_id = None
+        maps_by_id = None,
+        users_by_id = None
         ):
         if matches_by_id is None:
             matches_by_id = {}
         if maps_by_id is None:
             maps_by_id = {}
+        if users_by_id is None:
+            users_by_id = {}
         
         self.matches_by_id = matches_by_id
         self.maps_by_id = maps_by_id
+        self.users_by_id = users_by_id
         
     def create_match(self, match_id):
         if (match_id in self.matches_by_id):
@@ -33,9 +38,9 @@ class GameServer:
         if(map.map_id in self.maps_by_id):
             return self.maps_by_id[map.map_id]
         else:
-            new_map = GameMap(map.map_id, map.name, map.tmx_path)
-            self.maps_by_id[map.map_id] = new_map
-            return new_map
+            game_map = GameMap(map.map_id, map.name, map.tmx_path)
+            self.maps_by_id[map.map_id] = game_map
+            return game_map
         
     def get_map(self, map_id):
         if (map_id in self.maps_by_id):
@@ -43,3 +48,16 @@ class GameServer:
         else:
             return None
         
+    def create_user(self, user):
+        if user.user_id in self.users_by_id:
+            return self.users_by_id[user.user_id]
+        else:
+            user = User(user.user_id, user.username)
+            self.users_by_id[user.user_id] = user
+            return user
+        
+    def get_user(self, user_id):
+        if(user_id in self.users_by_id):
+            return self.users_by_id[user_id]
+        else:
+            return None
