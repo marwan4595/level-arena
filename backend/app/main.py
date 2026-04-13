@@ -4,7 +4,7 @@ from backend.app.models.User import User
 from backend.app.models.map import GameMap
 from backend.app.models.MatchPlayer import MatchPlayer
 from backend.app.schemas.map_requests import CreateMapRequest
-from backend.app.schemas.player_requests import AddPlayerToMatchRequest, CreatePlayerRequest, MovePlayerRequest
+from backend.app.schemas.player_requests import AddPlayerToMatchRequest, MovePlayerRequest
 from backend.app.schemas.user_requests import CreateUserRequest, LoginRequest
 
 app = FastAPI()
