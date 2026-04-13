@@ -88,5 +88,17 @@ def move_player(match_id, data:MovePlayerRequest):
 def create_map(data:CreateMapRequest):
     game_map = GameMap(data.map_id, data.name, data.tmx_path)  
     map_created = game_server.create_map(game_map) 
-    map_created.map_info()     
-    
+    return map_created.map_info()
+
+@app.post("/assign_map_to_match/{match_id}/{map_id}")
+def assign_map_to_match(match_id, map_id):
+    match = game_server.get_match(match_id)
+    if(match is None):
+        raise HTTPException(status_code=404, detail="le match n'esxiste pas")     
+    game_map = game_server.get_map(map_id)
+    if(game_map is None):
+        raise HTTPException(status_code=404, detail="la map n'existe pas")
+    assigned_result = match.assign_map(game_map)
+    if not assigned_result:
+        raise HTTPException(status_code=400, detail="impossible d'assigner la map au match ")
+    return match.match_info()

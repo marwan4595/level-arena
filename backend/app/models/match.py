@@ -40,7 +40,7 @@ class Match:
             "players_count": len(self.players_by_id),
             "players": [player.player_info() for player in self.players_by_id.values()],
             "started": self.started,
-            "game_map": self.game_map.map_info()
+            "game_map": "" if self.game_map is None else self.game_map.map_info()
         }
         
     def can_start(self):
@@ -60,5 +60,11 @@ class Match:
         player = self.players_by_id[player_id]
         
         return player.move(direction)
+    
+    def assign_map(self, game_map):
+        if self.started:
+            return False
+        self.game_map = game_map
+        return True
         
         

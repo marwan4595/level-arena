@@ -39,6 +39,6 @@ class GameServer:
         
     def get_map(self, map_id):
         if (map_id in self.maps_by_id):
-            return self.matches_by_id[map_id]
+            return self.maps_by_id[map_id]
         else:
             return None
