@@ -33,7 +33,7 @@ class GameServer:
         if(map.map_id in self.maps_by_id):
             return self.maps_by_id[map.map_id]
         else:
-            new_map = GameMap(map.map_id, map.name)
+            new_map = GameMap(map.map_id, map.name, map.tmx_path)
             self.maps_by_id[map.map_id] = new_map
             return new_map
         
