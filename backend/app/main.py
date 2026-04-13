@@ -5,7 +5,7 @@ from backend.app.models.map import GameMap
 from backend.app.models.MatchPlayer import MatchPlayer
 from backend.app.schemas.map_requests import CreateMapRequest
 from backend.app.schemas.player_requests import AddPlayerToMatchRequest, CreatePlayerRequest, MovePlayerRequest
-from backend.app.schemas.user_requests import CreateUserRequest
+from backend.app.schemas.user_requests import CreateUserRequest, LoginRequest
 
 app = FastAPI()
 
@@ -26,6 +26,16 @@ def register(data:CreateUserRequest):
     if result is None:
         raise HTTPException(status_code=400, detail="utilisateur déjà existant")
     return result.user_info()
+
+@app.post("/login")
+def login(data: LoginRequest):
+    user = game_server.get_user(data.user_id)
+    if user is None:
+        raise HTTPException(status_code=404, detail="utilisateur introuvable")
+    return {
+        "message": "Connection réussie.",
+        "user": user.user_info()
+    }
     
     
 @app.post("/create_or_get_match/{match_id}")
@@ -43,20 +53,25 @@ def add_player_to_match(match_id, data:AddPlayerToMatchRequest):
     match = game_server.get_match(match_id)
     if(match is None):
         raise HTTPException(status_code=404, detail="la partie avec ce match_id n'existe pas")
-    else:
-        player = MatchPlayer(
-            player_id = data.user_id
+
+    user = game_server.get_user(data.user_id)
+    
+    if user is None:
+        raise HTTPException(status_code=404, detail="l'utilisateur n'existe pas")
+    
+    player = MatchPlayer(player_id = data.user_id, user = user)
+    player_added = match.add_player(player)
+    
+    if not player_added:
+        raise HTTPException(
+            status_code=400, detail="le joueur n'a pas pu être ajouté"
         )
-        player_added = match.add_player(player)
-        if(player_added):
-            return {
-                "match_id": match_id,
-                "player_id": player.player_id,
-                "username": player.user.username,
-                "players_count": len(match.players_by_id)
-            }
-        else:
-            raise HTTPException(status_code=400, detail="le joueur n'a pas pu être ajouté")
+    return {
+            "match_id": match_id,
+            "player_id": player.player_id,
+            "username": player.user.username,
+            "players_count": len(match.players_by_id),
+        }   
         
 
 @app.get("/get_match_info/{match_id}")
