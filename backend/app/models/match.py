@@ -12,10 +12,14 @@ class Match:
         status = "waiting",
         seed = None,
         started_at = None,
-        ended_at = None
+        ended_at = None,
+        monster_instances_by_id = None
     ):
         if players_by_id is None:
             players_by_id = {}
+            
+        if monster_instances_by_id is None:
+            monster_instances_by_id = {}
             
         self.match_id = match_id
         self.max_players = max_players
@@ -26,6 +30,7 @@ class Match:
         self.seed = seed
         self.started_at = started_at
         self.ended_at = ended_at
+        self.monster_instances_by_id = monster_instances_by_id
         
     def add_player(self, player):
         
@@ -37,6 +42,17 @@ class Match:
             
         self.players_by_id[player.player_id] = player
         return True
+    
+    def add_monster_instance(self, monster_instance):
+        if monster_instance.monster_instance_id in self.monster_instances_by_id:
+            return False
+        self.monster_instances_by_id[monster_instance.monster_instance_id] = monster_instance
+        return True
+    
+    def get_monster_instance(self, monster_instance_id):
+        if monster_instance_id in self.monster_instances_by_id:
+            return self.monster_instances_by_id[monster_instance_id]
+        return None
         
 
     def is_full(self):
@@ -53,7 +69,9 @@ class Match:
             "status": self.status,
             "seed": None if self.seed is None else self.seed,
             "started_at": None if self.started_at is None else self.started_at.strftime("%Y-%m-%d %H:%M:%S"),
-            "ended_at": None if self.ended_at is None else self.ended_at.strftime("%Y-%m-%d %H:%M:%S")
+            "ended_at": None if self.ended_at is None else self.ended_at.strftime("%Y-%m-%d %H:%M:%S"),
+            "monsters_count": len(self.monster_instances_by_id),
+            "monsters": [monster.monster_instance_info() for monster in self.monster_instances_by_id.values()]
         }
         
     def can_start(self):
