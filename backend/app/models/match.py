@@ -49,15 +49,18 @@ class Match:
             "players_count": len(self.players_by_id),
             "players": [player.player_info() for player in self.players_by_id.values()],
             "started": self.started,
-            "game_map": "" if self.game_map is None else self.game_map.map_info(),
+            "game_map": None if self.game_map is None else self.game_map.map_info(),
             "status": self.status,
-            "seed": self.seed,
-            "started_at": self.started_at,
-            "ended_at": self.ended_at
+            "seed": None if self.seed is None else self.seed,
+            "started_at": None if self.started_at is None else self.started_at.isoformat(),
+            "ended_at": None if self.ended_at is None else self.ended_at.isoformat()
         }
         
     def can_start(self):
         return not self.started and len(self.players_by_id) > 0 and self.game_map is not None
+    
+    def can_end(self):
+        return self.started and self.status != "ended"
     
     def start_match(self):
         if not self.can_start():
@@ -66,6 +69,15 @@ class Match:
         self.started = True
         self.status = "started"
         self.started_at = datetime.now()
+        return True
+    
+    def end_match(self):
+        if not self.can_end():
+            return False
+        
+        self.status = "ended"
+        self.ended_at = datetime.now()
+        self.started = False
         return True
     
     def move_player(self, player_id, direction):

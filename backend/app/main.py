@@ -128,3 +128,16 @@ def assign_map_to_match(match_id, map_id):
     if not assigned_result:
         raise HTTPException(status_code=400, detail="impossible d'assigner la map au match ")
     return match.match_info()
+
+@app.post("/end_match/{match_id}")
+def end_match(match_id):
+    match = game_server.get_match(match_id)
+    
+    if(match is None):
+        raise HTTPException(status_code=404, detail="le match n'existe pas")
+    game_ended = match.end_match()
+    
+    if not game_ended:
+        raise HTTPException(status_code=400, detail="Le match n'a pas pu se terminer.")
+    
+    return match.match_info()
