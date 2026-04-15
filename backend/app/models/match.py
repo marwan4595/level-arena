@@ -52,8 +52,8 @@ class Match:
             "game_map": None if self.game_map is None else self.game_map.map_info(),
             "status": self.status,
             "seed": None if self.seed is None else self.seed,
-            "started_at": None if self.started_at is None else self.started_at.isoformat(),
-            "ended_at": None if self.ended_at is None else self.ended_at.isoformat()
+            "started_at": None if self.started_at is None else self.started_at.strftime("%Y-%m-%d %H:%M:%S"),
+            "ended_at": None if self.ended_at is None else self.ended_at.strftime("%Y-%m-%d %H:%M:%S")
         }
         
     def can_start(self):
