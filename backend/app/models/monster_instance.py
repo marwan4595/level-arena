@@ -35,7 +35,7 @@ class MonsterInstance:
     def take_damage(self, amount):
         if self.is_dead():
             return False
-        self.current_hp =- amount 
+        self.current_hp -= amount 
         
         if self.current_hp <= 0:
             self.current_hp = 0

@@ -112,4 +112,23 @@ class Match:
         self.game_map = game_map
         return True
         
+    def damage_monster(self, player_id, monster_instance_id, damage):
+        if not self.started:
+            return False
+        if player_id not in self.players_by_id:
+            return False
+        if monster_instance_id not in self.monster_instances_by_id:
+            return False
+        monster_instance = self.monster_instances_by_id[monster_instance_id]
+        monster_damage = monster_instance.take_damage(damage)
         
+        if not monster_damage:
+            return False
+        
+        player = self.players_by_id[player_id]
+        
+        monster_is_dead = monster_instance.is_dead()
+        
+        if monster_is_dead:
+            player.score += monster_instance.score_value
+        return True
