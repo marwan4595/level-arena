@@ -26,3 +26,20 @@ class MonsterInstance:
             "current_hp": self.current_hp,
             "current_state": self.current_state.value
         }
+    
+    def is_dead(self):
+        if self.current_state == MonsterState.DEAD or self.current_hp <= 0:
+            return True
+        return False
+    
+    def take_damage(self, amount):
+        if self.is_dead():
+            return False
+        self.current_hp =- amount 
+        
+        if self.current_hp <= 0:
+            self.current_hp = 0
+            self.current_state = MonsterState.DEAD
+        return True
+    
+    
