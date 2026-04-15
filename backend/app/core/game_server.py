@@ -1,24 +1,32 @@
 from backend.app.models.User import User
 from backend.app.models.map import GameMap
 from backend.app.models.match import Match
+from backend.app.models.monster_type import MonsterType
 
 class GameServer:
     def __init__(
         self,
         matches_by_id = None,
         maps_by_id = None,
-        users_by_id = None
+        users_by_id = None,
+        monster_type_by_id = None
         ):
         if matches_by_id is None:
             matches_by_id = {}
+            
         if maps_by_id is None:
             maps_by_id = {}
+            
         if users_by_id is None:
             users_by_id = {}
+            
+        if monster_type_by_id is None:
+            monster_type_by_id = {}
         
         self.matches_by_id = matches_by_id
         self.maps_by_id = maps_by_id
         self.users_by_id = users_by_id
+        self.monster_type_by_id = monster_type_by_id
         
     def create_match(self, match_id):
         if (match_id in self.matches_by_id):
@@ -61,3 +69,15 @@ class GameServer:
             return self.users_by_id[user_id]
         else:
             return None
+        
+    def create_monster_type(self, monster_type):
+        if monster_type.monster_type_id in self.monster_type_by_id:
+            return self.monster_type_by_id[monster_type.monster_type_id]
+        
+        self.monster_type_by_id[monster_type.monster_type_id] = monster_type
+        return monster_type
+    
+    def get_monster_type(self, monster_type_id):
+        if monster_type_id in self.monster_type_by_id:
+            return self.monster_type_by_id[monster_type_id]
+        return None
