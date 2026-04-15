@@ -3,7 +3,9 @@ from backend.app.core.game_server import GameServer
 from backend.app.models.User import User
 from backend.app.models.map import GameMap
 from backend.app.models.MatchPlayer import MatchPlayer
+from backend.app.models.monster_type import MonsterType
 from backend.app.schemas.map_requests import CreateMapRequest
+from backend.app.schemas.monster_type_requests import CreateMonsterTypeRequest
 from backend.app.schemas.player_requests import AddPlayerToMatchRequest, MovePlayerRequest
 from backend.app.schemas.user_requests import CreateUserRequest, LoginRequest
 
@@ -141,3 +143,16 @@ def end_match(match_id):
         raise HTTPException(status_code=400, detail="Le match n'a pas pu se terminer.")
     
     return match.match_info()
+
+@app.post("/create_monster_type")
+def create_monster_type(data:CreateMonsterTypeRequest):
+    monster_type = MonsterType(
+        data.monster_type_id,
+        data.name,
+        data.base_hp,
+        data.base_damage,
+        data.speed,
+        data.score_value
+    )
+    created_monster_type = game_server.create_monster_type(monster_type)
+    return created_monster_type.monster_type_info()
