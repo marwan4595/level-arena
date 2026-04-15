@@ -130,5 +130,5 @@ class Match:
         monster_is_dead = monster_instance.is_dead()
         
         if monster_is_dead:
-            player.score += monster_instance.score_value
+            player.score += monster_instance.monster_type.score_value
         return True
