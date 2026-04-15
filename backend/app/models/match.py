@@ -1,4 +1,5 @@
 from backend.app.config import MAX_PLAYERS_PER_MATCH
+from datetime import datetime
 
 class Match:
     def __init__(
@@ -7,7 +8,11 @@ class Match:
         max_players = MAX_PLAYERS_PER_MATCH,
         players_by_id = None,
         started = False,
-        game_map = None
+        game_map = None,
+        status = "waiting",
+        seed = None,
+        started_at = None,
+        ended_at = None
     ):
         if players_by_id is None:
             players_by_id = {}
@@ -17,6 +22,10 @@ class Match:
         self.players_by_id = players_by_id
         self.started = started
         self.game_map = game_map
+        self.status = status
+        self.seed = seed
+        self.started_at = started_at
+        self.ended_at = ended_at
         
     def add_player(self, player):
         
@@ -40,7 +49,11 @@ class Match:
             "players_count": len(self.players_by_id),
             "players": [player.player_info() for player in self.players_by_id.values()],
             "started": self.started,
-            "game_map": "" if self.game_map is None else self.game_map.map_info()
+            "game_map": "" if self.game_map is None else self.game_map.map_info(),
+            "status": self.status,
+            "seed": self.seed,
+            "started_at": self.started_at,
+            "ended_at": self.ended_at
         }
         
     def can_start(self):
@@ -51,6 +64,8 @@ class Match:
             return False
         
         self.started = True
+        self.status = "started"
+        self.started_at = datetime.now()
         return True
     
     def move_player(self, player_id, direction):
