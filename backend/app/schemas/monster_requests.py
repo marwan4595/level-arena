@@ -1,5 +1,7 @@
 from pydantic import BaseModel
 
+from backend.app.models.monster_state import MonsterState
+
 class CreateMonsterTypeRequest(BaseModel):
     monster_type_id: str
     name: str
@@ -12,4 +14,4 @@ class SpawnMonsterInstanceRequest(BaseModel):
     monster_instance_id: str
     x: int
     y: int
-    current_state: str
+    current_state: MonsterState

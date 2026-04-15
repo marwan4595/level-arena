@@ -1,7 +1,6 @@
 from backend.app.models.User import User
 from backend.app.models.map import GameMap
 from backend.app.models.match import Match
-from backend.app.models.monster_type import MonsterType
 
 class GameServer:
     def __init__(

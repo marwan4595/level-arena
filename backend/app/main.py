@@ -168,6 +168,9 @@ def spawn_monster_in_match(data:SpawnMonsterInstanceRequest, match_id, monster_t
     if monster_type is None:
         raise HTTPException(status_code=404, detail="le type de monstre n'existe pas")
     
+    print(monster_type)
+    print(type(monster_type))
+    
     monster_instance = MonsterInstance(
         data.monster_instance_id,
         monster_type,
