@@ -15,3 +15,8 @@ class SpawnMonsterInstanceRequest(BaseModel):
     x: int
     y: int
     current_state: MonsterState
+    
+class DamageMonsterRequest(BaseModel):
+    player_id: str
+    monster_instance_id: str
+    damage: int
