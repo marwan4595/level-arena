@@ -48,3 +48,17 @@ class MatchPlayer:
                 return True
             case _:
                 return False
+            
+    def is_dead(self):
+        if not self.is_alive or self.hp <= 0:
+            return True
+        return False
+    
+    def take_damage(self, amount):
+        if self.is_dead():
+            return False
+        self.hp -= amount
+        if self.hp <= 0:
+            self.hp = 0
+            self.is_alive = False
+        return True

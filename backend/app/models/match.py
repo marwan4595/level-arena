@@ -132,3 +132,14 @@ class Match:
         if monster_is_dead:
             player.score += monster_instance.monster_type.score_value
         return True
+    
+    def damage_player(self, monster_instance_id, player_id, damage):
+        if not self.started:
+            return False
+        if monster_instance_id not in self.monster_instances_by_id:
+            return False
+        if player_id not in self.players_by_id:
+            return False
+        
+        player = self.players_by_id[player_id]
+        player_damage = player.take_damage(damage)

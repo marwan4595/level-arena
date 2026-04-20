@@ -6,3 +6,8 @@ class AddPlayerToMatchRequest(BaseModel):
 class MovePlayerRequest(BaseModel):
     player_id: str
     direction: str
+    
+class DamagePlayerRequest(BaseModel):
+    player_id: str
+    monster_instance_id: str
+    damage: int

@@ -7,7 +7,7 @@ from backend.app.models.monster_instance import MonsterInstance
 from backend.app.models.monster_type import MonsterType
 from backend.app.schemas.map_requests import CreateMapRequest
 from backend.app.schemas.monster_requests import CreateMonsterTypeRequest, DamageMonsterRequest, SpawnMonsterInstanceRequest
-from backend.app.schemas.player_requests import AddPlayerToMatchRequest, MovePlayerRequest
+from backend.app.schemas.player_requests import AddPlayerToMatchRequest, DamagePlayerRequest, MovePlayerRequest
 from backend.app.schemas.user_requests import CreateUserRequest, LoginRequest
 
 app = FastAPI()
@@ -192,6 +192,18 @@ def damage_monster(data:DamageMonsterRequest, match_id):
     monster_damage = match.damage_monster(data.player_id, data.monster_instance_id, data.damage)
     if not monster_damage:
         raise HTTPException(status_code=400, detail="le monstre n'a pas subi d'attaque")
+    
+    return match.match_info()
+
+@app.post("/damage_player/{match_id}")
+def damage_player(match_id, data:DamagePlayerRequest):
+    match = game_server.get_match(match_id)
+    if match is None:
+        raise HTTPException(status_code=404, detail="le match n'existe pas")
+    
+    player_damage = match.damage_player(data.monster_instance_id, data.player_id, data.damage)
+    if not player_damage:
+        raise HTTPException(status_code=400, detail="le joueur n'a pas subi d'attaque")
     
     return match.match_info()
     
