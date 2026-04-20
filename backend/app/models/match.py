@@ -141,5 +141,13 @@ class Match:
         if player_id not in self.players_by_id:
             return False
         
+        monster = self.monster_instances_by_id[monster_instance_id]
+        if monster.is_dead():
+            return False
+    
         player = self.players_by_id[player_id]
         player_damage = player.take_damage(damage)
+        
+        if not player_damage:
+            return False
+        return True
