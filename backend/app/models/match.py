@@ -71,7 +71,8 @@ class Match:
             "started_at": None if self.started_at is None else self.started_at.strftime("%Y-%m-%d %H:%M:%S"),
             "ended_at": None if self.ended_at is None else self.ended_at.strftime("%Y-%m-%d %H:%M:%S"),
             "monsters_count": len(self.monster_instances_by_id),
-            "monsters": [monster.monster_instance_info() for monster in self.monster_instances_by_id.values()]
+            "monsters": [monster.monster_instance_info() for monster in self.monster_instances_by_id.values()],
+            "resultat partie": self.get_match_result()
         }
         
     def can_start(self):
@@ -189,4 +190,4 @@ class Match:
             if self.alive_players_count() > 0:
                 return "victory"
             return "defeat"
-        return None
+        return self.status
