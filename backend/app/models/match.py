@@ -151,3 +151,19 @@ class Match:
         if not player_damage:
             return False
         return True
+    
+    def alive_player_count(self):
+        nb_player_alive = 0
+        for player in self.players_by_id.values():
+            if not player.is_dead():
+                nb_player_alive += 1
+            
+        return nb_player_alive
+    
+    def alive_monster_count(self):
+        nb_monster_alive = 0
+        for monster in self.monster_instances_by_id.values():
+            if not monster.is_dead():
+                nb_monster_alive += 1
+            
+        return nb_monster_alive
