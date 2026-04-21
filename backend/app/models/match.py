@@ -152,7 +152,7 @@ class Match:
             return False
         return True
     
-    def alive_player_count(self):
+    def alive_players_count(self):
         nb_player_alive = 0
         for player in self.players_by_id.values():
             if not player.is_dead():
@@ -160,10 +160,33 @@ class Match:
             
         return nb_player_alive
     
-    def alive_monster_count(self):
+    def alive_monsters_count(self):
         nb_monster_alive = 0
         for monster in self.monster_instances_by_id.values():
             if not monster.is_dead():
                 nb_monster_alive += 1
             
         return nb_monster_alive
+    
+    def should_end(self):
+        if not self.started:
+            return False
+        
+        if self.alive_players_count() == 0:
+            return True
+        
+        if len(self.monster_instances_by_id) > 0 and self.alive_monsters_count() == 0:
+            return True
+        
+        return False
+    
+    def update_match_state(self):
+        if self.should_end():
+            self.end_match()
+            
+    def get_match_result(self):
+        if self.should_end():
+            if self.alive_players_count() > 0:
+                return "victory"
+            return "defeat"
+        return None
