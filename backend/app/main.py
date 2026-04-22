@@ -35,8 +35,10 @@ def login(data: LoginRequest):
     user = game_server.get_user(data.user_id)
     if user is None:
         raise HTTPException(status_code=404, detail="utilisateur introuvable")
+    token = game_server.create_session(user)
     return {
         "message": "Connection réussie.",
+        "token": str(token),
         "user": user.user_info()
     }
     
