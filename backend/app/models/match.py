@@ -121,12 +121,18 @@ class Match:
         if monster_instance_id not in self.monster_instances_by_id:
             return False
         monster_instance = self.monster_instances_by_id[monster_instance_id]
+        if monster_instance.is_dead():
+            return False
+        
+        player = self.players_by_id[player_id]
+        
+        if player.is_dead() :
+            return False
+        
         monster_damage = monster_instance.take_damage(damage)
         
         if not monster_damage:
             return False
-        
-        player = self.players_by_id[player_id]
         
         monster_is_dead = monster_instance.is_dead()
         
@@ -148,6 +154,9 @@ class Match:
             return False
     
         player = self.players_by_id[player_id]
+        if player.is_dead():
+            return False
+        
         player_damage = player.take_damage(damage)
         
         if not player_damage:
@@ -188,7 +197,7 @@ class Match:
             self.end_match()
             
     def get_match_result(self):
-        if self.should_end():
+        if self.status == "ended":
             if self.alive_players_count() > 0:
                 return "victory"
             return "defeat"
