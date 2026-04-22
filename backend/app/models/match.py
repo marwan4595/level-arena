@@ -132,6 +132,7 @@ class Match:
         
         if monster_is_dead:
             player.score += monster_instance.monster_type.score_value
+            self.update_match_state()
         return True
     
     def damage_player(self, monster_instance_id, player_id, damage):
@@ -151,6 +152,7 @@ class Match:
         
         if not player_damage:
             return False
+        self.update_match_state()
         return True
     
     def alive_players_count(self):
