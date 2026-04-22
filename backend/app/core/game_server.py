@@ -1,6 +1,7 @@
 from backend.app.models.User import User
 from backend.app.models.map import GameMap
 from backend.app.models.match import Match
+import uuid
 
 class GameServer:
     def __init__(
@@ -8,7 +9,8 @@ class GameServer:
         matches_by_id = None,
         maps_by_id = None,
         users_by_id = None,
-        monster_type_by_id = None
+        monster_type_by_id = None,
+        sessions_by_token = None
         ):
         if matches_by_id is None:
             matches_by_id = {}
@@ -22,10 +24,25 @@ class GameServer:
         if monster_type_by_id is None:
             monster_type_by_id = {}
         
+        if sessions_by_token is None:
+            sessions_by_token = {}
+        
         self.matches_by_id = matches_by_id
         self.maps_by_id = maps_by_id
         self.users_by_id = users_by_id
         self.monster_type_by_id = monster_type_by_id
+        self.sessions_by_token = sessions_by_token
+        
+    def create_session(self, user):
+        token = str(uuid.uuid4())
+        self.sessions_by_token[token] = user
+        return token
+    
+    def get_user_by_token(self, token):
+        if token in self.sessions_by_token:
+            return self.sessions_by_token[token]
+        return None
+        
         
     def create_match(self, match_id):
         if (match_id in self.matches_by_id):
@@ -80,3 +97,5 @@ class GameServer:
         if monster_type_id in self.monster_type_by_id:
             return self.monster_type_by_id[monster_type_id]
         return None
+    
+    

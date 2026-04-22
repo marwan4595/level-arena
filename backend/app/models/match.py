@@ -1,4 +1,4 @@
-from backend.app.config import MAX_PLAYERS_PER_MATCH
+from backend.app.config import DEFAULT_PLAYER_DAMAGE, MAX_PLAYERS_PER_MATCH
 from datetime import datetime
 
 class Match:
@@ -132,7 +132,7 @@ class Match:
         if player.is_dead() :
             return False
         
-        monster_damage = monster_instance.take_damage(damage)
+        monster_damage = monster_instance.take_damage(DEFAULT_PLAYER_DAMAGE)
         
         if not monster_damage:
             return False
@@ -144,7 +144,7 @@ class Match:
             self.update_match_state()
         return True
     
-    def damage_player(self, monster_instance_id, player_id, damage):
+    def damage_player(self, monster_instance_id, player_id):
         if not self.started:
             return False
         if monster_instance_id not in self.monster_instances_by_id:
@@ -160,7 +160,7 @@ class Match:
         if player.is_dead():
             return False
         
-        player_damage = player.take_damage(damage)
+        player_damage = player.take_damage(monster.monster_type.base_damage)
         
         if not player_damage:
             return False
