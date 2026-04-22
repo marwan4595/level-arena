@@ -4,7 +4,7 @@ class AddPlayerToMatchRequest(BaseModel):
     token: str
     
 class MovePlayerRequest(BaseModel):
-    player_id: str
+    token: str
     direction: str
     
 class DamagePlayerRequest(BaseModel):

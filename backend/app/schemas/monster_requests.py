@@ -17,5 +17,5 @@ class SpawnMonsterInstanceRequest(BaseModel):
     current_state: MonsterState
     
 class DamageMonsterRequest(BaseModel):
-    player_id: str
+    token: str
     monster_instance_id: str

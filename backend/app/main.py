@@ -59,12 +59,12 @@ def add_player_to_match(match_id, data:AddPlayerToMatchRequest):
     if(match is None):
         raise HTTPException(status_code=404, detail="la partie avec ce match_id n'existe pas")
 
-    user = game_server.get_user(data.user_id)
+    user = game_server.get_user_by_token(data.token)
     
     if user is None:
         raise HTTPException(status_code=404, detail="l'utilisateur n'existe pas")
     
-    player = MatchPlayer(player_id = data.user_id, user = user)
+    player = MatchPlayer(player_id = user.user_id, user = user)
     player_added = match.add_player(player)
     
     if not player_added:
@@ -108,7 +108,13 @@ def move_player(match_id, data:MovePlayerRequest):
     if match is None:
         raise HTTPException(status_code=404, detail="le match n'existe pas")
     
-    result = match.move_player(data.player_id, data.direction)
+    user = game_server.get_user_by_token(data.token)
+    if user is None:
+        raise HTTPException(status_code=404, detail="L'utilisateur n'existe pas.")
+    
+    player_id = user.user_id
+    
+    result = match.move_player(player_id, data.direction)
     
     if not result:
         raise HTTPException(status_code=400, detail="impossible de bouger le player")
@@ -191,7 +197,13 @@ def damage_monster(data:DamageMonsterRequest, match_id):
     if match is None:
         raise HTTPException(status_code=404, detail="le match n'existe pas")
     
-    monster_damage = match.damage_monster(data.player_id, data.monster_instance_id)
+    user = game_server.get_user_by_token(data.token)
+    if user is None:
+        raise HTTPException(status_code=404, detail="L'utilisateur n'existe pas.")
+    
+    player_id = user.user_id
+    
+    monster_damage = match.damage_monster(player_id, data.monster_instance_id)
     if not monster_damage:
         raise HTTPException(status_code=400, detail="le monstre n'a pas subi d'attaque")
     
