@@ -1,7 +1,7 @@
 from pydantic import BaseModel
 
 class AddPlayerToMatchRequest(BaseModel):
-    user_id: str
+    token: str
     
 class MovePlayerRequest(BaseModel):
     player_id: str
