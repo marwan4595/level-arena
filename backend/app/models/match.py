@@ -31,7 +31,7 @@ class Match:
         self.started_at = started_at
         self.ended_at = ended_at
         self.monster_instances_by_id = monster_instances_by_id
-        self.end_reason = "Not finish"
+        self.end_reason = None
         
     def add_player(self, player):
         
@@ -73,7 +73,8 @@ class Match:
             "ended_at": None if self.ended_at is None else self.ended_at.strftime("%Y-%m-%d %H:%M:%S"),
             "monsters_count": len(self.monster_instances_by_id),
             "monsters": [monster.monster_instance_info() for monster in self.monster_instances_by_id.values()],
-            "resultat partie": self.get_match_result()
+            "resultat partie": self.get_match_result(),
+            "end_reason": self.end_reason
         }
         
     def can_start(self):
@@ -115,7 +116,7 @@ class Match:
         self.game_map = game_map
         return True
         
-    def damage_monster(self, player_id, monster_instance_id, damage):
+    def damage_monster(self, player_id, monster_instance_id):
         if not self.started:
             return False
         if player_id not in self.players_by_id:

@@ -19,4 +19,3 @@ class SpawnMonsterInstanceRequest(BaseModel):
 class DamageMonsterRequest(BaseModel):
     player_id: str
     monster_instance_id: str
-    damage: int

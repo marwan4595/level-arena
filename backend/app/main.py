@@ -189,7 +189,7 @@ def damage_monster(data:DamageMonsterRequest, match_id):
     if match is None:
         raise HTTPException(status_code=404, detail="le match n'existe pas")
     
-    monster_damage = match.damage_monster(data.player_id, data.monster_instance_id, data.damage)
+    monster_damage = match.damage_monster(data.player_id, data.monster_instance_id)
     if not monster_damage:
         raise HTTPException(status_code=400, detail="le monstre n'a pas subi d'attaque")
     
@@ -201,7 +201,7 @@ def damage_player(match_id, data:DamagePlayerRequest):
     if match is None:
         raise HTTPException(status_code=404, detail="le match n'existe pas")
     
-    player_damage = match.damage_player(data.monster_instance_id, data.player_id, data.damage)
+    player_damage = match.damage_player(data.monster_instance_id, data.player_id)
     if not player_damage:
         raise HTTPException(status_code=400, detail="le joueur n'a pas subi d'attaque")
     
