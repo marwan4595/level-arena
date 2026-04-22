@@ -31,6 +31,7 @@ class Match:
         self.started_at = started_at
         self.ended_at = ended_at
         self.monster_instances_by_id = monster_instances_by_id
+        self.end_reason = "Not finish"
         
     def add_player(self, player):
         
@@ -90,13 +91,14 @@ class Match:
         self.started_at = datetime.now()
         return True
     
-    def end_match(self):
+    def end_match(self, end_reason=None):
         if not self.can_end():
             return False
         
         self.status = "ended"
         self.ended_at = datetime.now()
         self.started = False
+        self.end_reason = end_reason
         return True
     
     def move_player(self, player_id, direction):
@@ -180,21 +182,18 @@ class Match:
             
         return nb_monster_alive
     
-    def should_end(self):
-        if not self.started:
-            return False
-        
-        if self.alive_players_count() == 0:
-            return True
-        
-        if len(self.monster_instances_by_id) > 0 and self.alive_monsters_count() == 0:
-            return True
-        
-        return False
     
     def update_match_state(self):
-        if self.should_end():
-            self.end_match()
+        if self.started:
+        
+            if self.alive_players_count() == 0:
+                self.end_match("all_players_dead")
+                return
+        
+            if len(self.monster_instances_by_id) > 0 and self.alive_monsters_count() == 0:
+                self.end_match("all_monsters_dead")
+                return
+        return
             
     def get_match_result(self):
         if self.status == "ended":
