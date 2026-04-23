@@ -32,22 +32,10 @@ class MatchPlayer:
             "is_alive": self.is_alive
         }
         
-    def move(self, direction):
-        match direction:
-            case "up":
-                self.y -= 1 # deplacement ecran de pygame en temps normal c'est l'inverse (+= 1)
-                return True
-            case "down":
-                self.y += 1
-                return True
-            case "left":
-                self.x -= 1
-                return True
-            case "right":
-                self.x += 1
-                return True
-            case _:
-                return False
+    def move_to(self, x, y):
+        self.x = x
+        self.y = y
+        
             
     def is_dead(self):
         if not self.is_alive or self.hp <= 0:

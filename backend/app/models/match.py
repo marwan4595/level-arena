@@ -108,7 +108,43 @@ class Match:
         
         player = self.players_by_id[player_id]
         
-        return player.move(direction)
+        if player.is_dead():
+            return False
+        new_x = player.x
+        new_y = player.y
+        
+        match direction:
+            case "up":
+                new_y -= 1 # deplacement ecran de pygame en temps normal c'est l'inverse (+= 1)
+            case "down":
+                new_y += 1
+            case "left":
+                new_x -= 1
+            case "right":
+                new_x += 1
+            case _:
+                return False
+        
+        if self.game_map is None:
+            return False
+        if not self.game_map.is_position_valid(new_x, new_y):
+            return False
+        
+        if not self.is_position_free(new_x, new_y):
+            return False
+        
+        player.move_to(new_x, new_y)
+        return True
+        
+    def is_position_free(self, x, y):
+        for monstre in self.monster_instances_by_id.values():
+            if monstre.x == x and monstre.y == y:
+                return False
+        for player in self.players_by_id.values():
+            if player.x == x and player.y == y:
+                return False
+        # evrifier d'autre element par la suite ...
+        return True
     
     def assign_map(self, game_map):
         if self.started:
