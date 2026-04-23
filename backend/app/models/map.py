@@ -15,4 +15,7 @@ class GameMap:
             "name": self.name,
             "tmx_path": self.tmx_path
         }
+    
+    def can_move_to(self, x, y):
+        return True
         
