@@ -51,6 +51,9 @@ def create_match(match_id, data:CreateMatchRequest):
     if user is None:
         raise HTTPException(status_code=404, detail="utilisateur introuvable")
     
+    if game_server.get_active_match_for_user(user.user_id):
+        raise HTTPException(status_code=400, detail="vous participez déjà à une partie en cours")
+    
     match = game_server.create_match(match_id, user.user_id, data.is_public, data.max_players )
     
     if match is None:
@@ -63,6 +66,8 @@ def create_match(match_id, data:CreateMatchRequest):
         raise HTTPException(
             status_code=400, detail="le joueur n'a pas pu être ajouté"
         )
+        
+    game_server.set_active_match_for_user(user.user_id, match.match_id)
     
     return match.match_info()
 
@@ -77,14 +82,17 @@ def waiting_room_matches():
     
 @app.post("/add_player_to_match/{match_id}")
 def add_player_to_match(match_id, data:AddPlayerToMatchRequest):
-    match = game_server.get_match(match_id)
-    if(match is None):
-        raise HTTPException(status_code=404, detail="la partie avec ce match_id n'existe pas")
-
     user = game_server.get_user_by_token(data.token)
     
     if user is None:
         raise HTTPException(status_code=404, detail="l'utilisateur n'existe pas")
+    
+    match = game_server.get_match(match_id)
+    if(match is None):
+        raise HTTPException(status_code=404, detail="la partie avec ce match_id n'existe pas")
+    
+    if game_server.get_active_match_for_user(user.user_id):
+        raise HTTPException(status_code=400, detail="vous participez déjà à une partie en cours")
     
     player = MatchPlayer(player_id = user.user_id, user = user)
     player_added = match.add_player(player)
@@ -93,6 +101,8 @@ def add_player_to_match(match_id, data:AddPlayerToMatchRequest):
         raise HTTPException(
             status_code=400, detail="le joueur n'a pas pu être ajouté"
         )
+    game_server.set_active_match_for_user(user.user_id, match.match_id)
+    
     return {
             "match_id": match_id,
             "player_id": player.player_id,

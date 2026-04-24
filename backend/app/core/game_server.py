@@ -11,7 +11,8 @@ class GameServer:
         maps_by_id = None,
         users_by_id = None,
         monster_type_by_id = None,
-        sessions_by_token = None
+        sessions_by_token = None,
+        active_match_by_user_id = None
         ):
         if matches_by_id is None:
             matches_by_id = {}
@@ -27,12 +28,16 @@ class GameServer:
         
         if sessions_by_token is None:
             sessions_by_token = {}
+            
+        if active_match_by_user_id is None:
+            active_match_by_user_id = {}
         
         self.matches_by_id = matches_by_id
         self.maps_by_id = maps_by_id
         self.users_by_id = users_by_id
         self.monster_type_by_id = monster_type_by_id
         self.sessions_by_token = sessions_by_token
+        self.active_match_by_user_id = active_match_by_user_id
         
     def create_session(self, user):
         token = str(uuid.uuid4())
@@ -103,5 +108,18 @@ class GameServer:
         if monster_type_id in self.monster_type_by_id:
             return self.monster_type_by_id[monster_type_id]
         return None
+    
+    def get_active_match_for_user(self, user_id):
+        if user_id not in self.active_match_by_user_id:
+            return None
+        return self.get_match(self.active_match_by_user_id[user_id])
+    
+    def set_active_match_for_user(self, user_id, match_id):
+        self.active_match_by_user_id[user_id] = match_id
+        
+    def clear_active_match_for_user(self, user_id):
+        if user_id in self.active_match_by_user_id:
+            self.active_match_by_user_id.pop(user_id)
+    
     
     
