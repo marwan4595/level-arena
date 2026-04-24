@@ -6,6 +6,7 @@ from backend.app.models.MatchPlayer import MatchPlayer
 from backend.app.models.monster_instance import MonsterInstance
 from backend.app.models.monster_type import MonsterType
 from backend.app.schemas.map_requests import CreateMapRequest
+from backend.app.schemas.match_requests import CreateMatchRequest
 from backend.app.schemas.monster_requests import CreateMonsterTypeRequest, DamageMonsterRequest, SpawnMonsterInstanceRequest
 from backend.app.schemas.player_requests import AddPlayerToMatchRequest, DamagePlayerRequest, MovePlayerRequest
 from backend.app.schemas.user_requests import CreateUserRequest, LoginRequest
@@ -43,15 +44,28 @@ def login(data: LoginRequest):
     }
     
     
-@app.post("/create_or_get_match/{match_id}")
-def create_or_get_match(match_id):
-    match = game_server.create_match(match_id)
-    return {
-        "match_id": match.match_id,
-        "max_players": match.max_players,
-        "players_count": len(match.players_by_id),
-        "started": match.started
-        }
+@app.post("/create_match/{match_id}")
+def create_match(match_id, data:CreateMatchRequest):
+    user = game_server.get_user_by_token(data.token)
+    
+    if user is None:
+        raise HTTPException(status_code=404, detail="utilisateur introuvable")
+    
+    match = game_server.create_match(match_id, user.user_id, data.is_public, data.max_players )
+    
+    if match is None:
+        raise HTTPException(status_code=400, detail="Le match existe déjà.")
+    
+    return match.match_info()
+
+@app.get("/waiting_room_matches")
+def waiting_room_matches():
+    matches_free = []
+    for match in game_server.matches_by_id.values():
+        if match.is_public and match.status != "ended" and len(match.players_by_id) < match.max_players:
+            matches_free.append(match.match_info())
+            
+    return matches_free
     
 @app.post("/add_player_to_match/{match_id}")
 def add_player_to_match(match_id, data:AddPlayerToMatchRequest):

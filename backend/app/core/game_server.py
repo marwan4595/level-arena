@@ -1,3 +1,4 @@
+from backend.app.config import MAX_PLAYERS_PER_MATCH
 from backend.app.models.User import User
 from backend.app.models.map import GameMap
 from backend.app.models.match import Match
@@ -44,13 +45,18 @@ class GameServer:
         return None
         
         
-    def create_match(self, match_id):
-        if (match_id in self.matches_by_id):
-            return self.matches_by_id[match_id]
-        else:
-            new_match = Match(match_id)
-            self.matches_by_id[match_id] = new_match
-            return new_match
+    def create_match(self, match_id, owner_user_id, is_public=None, max_players=None):
+        if match_id in self.matches_by_id:
+            return None
+
+        new_match = Match(
+            match_id=match_id,
+            owner_user_id=owner_user_id,
+            is_public=is_public if is_public is not None else True,
+            max_players=max_players if max_players is not None else MAX_PLAYERS_PER_MATCH
+        )
+        self.matches_by_id[match_id] = new_match
+        return new_match
         
     def get_match(self, match_id):
         if (match_id in self.matches_by_id):
