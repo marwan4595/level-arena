@@ -5,6 +5,8 @@ class Match:
     def __init__(
         self,
         match_id,
+        owner_user_id = None, #user connecter
+        is_public = True,
         max_players = MAX_PLAYERS_PER_MATCH,
         players_by_id = None,
         started = False,
@@ -22,6 +24,8 @@ class Match:
             monster_instances_by_id = {}
             
         self.match_id = match_id
+        self.owner_user_id = owner_user_id
+        self.is_public = is_public
         self.max_players = max_players
         self.players_by_id = players_by_id
         self.started = started
@@ -62,6 +66,8 @@ class Match:
     def match_info(self):
         return {
             "match_id": self.match_id,
+            "owner_user_id": self.owner_user_id,
+            "is_public": self.is_public,
             "max_players": self.max_players,
             "players_count": len(self.players_by_id),
             "players": [player.player_info() for player in self.players_by_id.values()],
