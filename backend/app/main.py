@@ -56,13 +56,21 @@ def create_match(match_id, data:CreateMatchRequest):
     if match is None:
         raise HTTPException(status_code=400, detail="Le match existe déjà.")
     
+    player = MatchPlayer(player_id = user.user_id, user = user)
+    player_added = match.add_player(player)
+    
+    if not player_added:
+        raise HTTPException(
+            status_code=400, detail="le joueur n'a pas pu être ajouté"
+        )
+    
     return match.match_info()
 
 @app.get("/waiting_room_matches")
 def waiting_room_matches():
     matches_free = []
     for match in game_server.matches_by_id.values():
-        if match.is_public and match.status != "ended" and len(match.players_by_id) < match.max_players:
+        if match.is_public and match.status == "waiting" and len(match.players_by_id) < match.max_players:
             matches_free.append(match.match_info())
             
     return matches_free
