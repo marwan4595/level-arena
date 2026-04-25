@@ -84,7 +84,7 @@ class Match:
         }
         
     def can_start(self):
-        return not self.started and len(self.players_by_id) > 0 and self.game_map is not None
+        return not self.started and self.status != "ended" and len(self.players_by_id) > 0 and self.game_map is not None
     
     def can_end(self):
         return self.started and self.status != "ended"
@@ -102,6 +102,7 @@ class Match:
         if player_id not in self.players_by_id:
             return False
         self.players_by_id.pop(player_id)
+        self.update_match_state()
         return True
     
     def end_match(self, end_reason=None):
@@ -234,7 +235,11 @@ class Match:
     
     def update_match_state(self):
         if self.started:
-        
+            if len(self.players_by_id) <= 0:
+                self.status = "not_finished"
+                self.started = False
+                return
+            
             if self.alive_players_count() == 0:
                 self.end_match("all_players_dead")
                 return
