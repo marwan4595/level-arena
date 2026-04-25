@@ -10,3 +10,6 @@ class MovePlayerRequest(BaseModel):
 class DamagePlayerRequest(BaseModel):
     player_id: str
     monster_instance_id: str
+
+class PlayerQuitMatchRequest(BaseModel):
+    token: str

@@ -8,7 +8,7 @@ from backend.app.models.monster_type import MonsterType
 from backend.app.schemas.map_requests import CreateMapRequest
 from backend.app.schemas.match_requests import CreateMatchRequest
 from backend.app.schemas.monster_requests import CreateMonsterTypeRequest, DamageMonsterRequest, SpawnMonsterInstanceRequest
-from backend.app.schemas.player_requests import AddPlayerToMatchRequest, DamagePlayerRequest, MovePlayerRequest
+from backend.app.schemas.player_requests import AddPlayerToMatchRequest, DamagePlayerRequest, MovePlayerRequest, PlayerQuitMatchRequest
 from backend.app.schemas.user_requests import CreateUserRequest, LoginRequest
 
 app = FastAPI()
@@ -178,10 +178,16 @@ def end_match(match_id):
     
     if(match is None):
         raise HTTPException(status_code=404, detail="le match n'existe pas")
+    
+    game_server.active_match_by_user_id
+    
     game_ended = match.end_match()
     
     if not game_ended:
         raise HTTPException(status_code=400, detail="Le match n'a pas pu se terminer.")
+    
+    for player in match.players_by_id.values():
+        game_server.clear_active_match_for_user(player.player_id)
     
     return match.match_info()
 
@@ -252,4 +258,25 @@ def damage_player(match_id, data:DamagePlayerRequest):
         raise HTTPException(status_code=400, detail="le joueur n'a pas subi d'attaque")
     
     return match.match_info()
+
+@app.post("/quit_match/{match_id}")
+def quit_match(match_id, data:PlayerQuitMatchRequest):
+    user = game_server.get_user_by_token(data.token)
+    if user is None:
+        raise HTTPException(status_code=404, detail="L'utilisateur n'existe pas.")
+    
+    match = game_server.get_match(match_id)
+    if match is None:
+        raise HTTPException(status_code=404, detail="le match n'existe pas")
+    
+    if game_server.get_active_match_for_user(user.user_id) is None:
+        raise HTTPException(status_code=400, detail="Le player ne fait pas partie de ce match")
+    
+    player_removed = match.remove_player_in_match(user.user_id)
+    if not player_removed:
+        raise HTTPException(status_code=400, detail="Le player n'a pas pu quitter le match")
+    
+    game_server.clear_active_match_for_user(user.user_id)
+    
+    return {"player_removed ": user.user_id }
     

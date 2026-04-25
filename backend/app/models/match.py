@@ -98,6 +98,12 @@ class Match:
         self.started_at = datetime.now()
         return True
     
+    def remove_player_in_match(self, player_id):
+        if player_id not in self.players_by_id:
+            return False
+        self.players_by_id.pop(player_id)
+        return True
+    
     def end_match(self, end_reason=None):
         if not self.can_end():
             return False
@@ -244,3 +250,6 @@ class Match:
                 return "victory"
             return "defeat"
         return self.status
+    
+    def remove_all_players_in_match(self):
+        self.players_by_id.clear()
