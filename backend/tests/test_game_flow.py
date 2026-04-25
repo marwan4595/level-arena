@@ -1,0 +1,372 @@
+from fastapi.testclient import TestClient
+from backend.app.main import app, game_server
+
+client = TestClient(app)
+
+
+def reset_game_server():
+    """
+    Remet le serveur à zéro entre les tests.
+    Tolère plusieurs noms d'attributs si ton code a un peu évolué.
+    """
+    dict_attrs = [
+        "matches_by_id",
+        "maps_by_id",
+        "users_by_id",
+        "monster_type_by_id",
+        "monster_types_by_id",
+        "session_by_token",
+        "sessions_by_token",
+        "active_match_by_user_id",
+    ]
+
+    for attr in dict_attrs:
+        value = getattr(game_server, attr, None)
+        if isinstance(value, dict):
+            value.clear()
+
+
+def register_user(user_id: str, username: str):
+    return client.post("/register", json={
+        "user_id": user_id,
+        "username": username
+    })
+
+
+def login_user(user_id: str):
+    return client.post("/login", json={
+        "user_id": user_id
+    })
+
+
+def get_token(response):
+    assert response.status_code == 200, response.text
+    data = response.json()
+    assert "token" in data, f"Réponse login inattendue: {data}"
+    return data["token"]
+
+
+def create_match(match_id: str, token: str, is_public: bool = True, max_players: int = 2):
+    return client.post(f"/create_match/{match_id}", json={
+        "token": token,
+        "is_public": is_public,
+        "max_players": max_players
+    })
+
+
+def join_match(match_id: str, token: str):
+    return client.post(f"/add_player_to_match/{match_id}", json={
+        "token": token
+    })
+
+
+def waiting_room_matches():
+    return client.get("/waiting_room_matches")
+
+
+def create_map(map_id: str, name: str, tmx_path: str):
+    return client.post("/create_map", json={
+        "map_id": map_id,
+        "name": name,
+        "tmx_path": tmx_path
+    })
+
+
+def assign_map_to_match(match_id: str, map_id: str):
+    return client.post(f"/assign_map_to_match/{match_id}/{map_id}")
+
+
+def create_monster_type(
+    monster_type_id: str,
+    name: str,
+    base_hp: int,
+    base_damage: int,
+    speed: float,
+    score_value: int,
+):
+    return client.post("/create_monster_type", json={
+        "monster_type_id": monster_type_id,
+        "name": name,
+        "base_hp": base_hp,
+        "base_damage": base_damage,
+        "speed": speed,
+        "score_value": score_value
+    })
+
+
+def spawn_monster(match_id: str, monster_type_id: str, monster_instance_id: str, x: int, y: int, current_state: str):
+    return client.post(f"/spawn_monster_in_match/{match_id}/{monster_type_id}", json={
+        "monster_instance_id": monster_instance_id,
+        "x": x,
+        "y": y,
+        "current_state": current_state
+    })
+
+
+def start_match(match_id: str):
+    return client.post(f"/start_match/{match_id}")
+
+
+def move_player(match_id: str, token: str, direction: str):
+    return client.post(f"/move_player/{match_id}", json={
+        "token": token,
+        "direction": direction
+    })
+
+
+def damage_monster(match_id: str, token: str, monster_instance_id: str):
+    return client.post(f"/damage_monster/{match_id}", json={
+        "token": token,
+        "monster_instance_id": monster_instance_id
+    })
+
+
+def damage_player(match_id: str, monster_instance_id: str, player_id: str):
+    return client.post(f"/damage_player/{match_id}", json={
+        "monster_instance_id": monster_instance_id,
+        "player_id": player_id
+    })
+
+
+def quit_match(match_id: str, token: str):
+    return client.post(f"/quit_match/{match_id}", json={
+        "token": token
+    })
+
+
+def test_waiting_room_shows_match_when_not_full_and_hides_when_full():
+    reset_game_server()
+
+    # User 1
+    assert register_user("u_wait_1", "Marwan").status_code == 200
+    token1 = get_token(login_user("u_wait_1"))
+
+    # User 2
+    assert register_user("u_wait_2", "Ilyas").status_code == 200
+    token2 = get_token(login_user("u_wait_2"))
+
+    # User 3
+    assert register_user("u_wait_3", "Amine").status_code == 200
+    token3 = get_token(login_user("u_wait_3"))
+
+    # Public match with 2 slots
+    response = create_match("match_wait", token1, is_public=True, max_players=2)
+    assert response.status_code == 200, response.text
+
+    # Should appear in waiting room because not full yet
+    response = waiting_room_matches()
+    assert response.status_code == 200, response.text
+    data = response.json()
+    ids = [match["match_id"] for match in data]
+    assert "match_wait" in ids
+
+    # User 2 joins => match becomes full
+    response = join_match("match_wait", token2)
+    assert response.status_code == 200, response.text
+
+    # Now it should no longer appear in waiting room
+    response = waiting_room_matches()
+    assert response.status_code == 200, response.text
+    data = response.json()
+    ids = [match["match_id"] for match in data]
+    assert "match_wait" not in ids
+
+    # User 3 cannot join because match is full
+    response = join_match("match_wait", token3)
+    assert response.status_code == 400, response.text
+
+
+def test_waiting_room_does_not_show_private_match():
+    reset_game_server()
+
+    assert register_user("u_private", "Owner").status_code == 200
+    token = get_token(login_user("u_private"))
+
+    response = create_match("match_private", token, is_public=False, max_players=2)
+    assert response.status_code == 200, response.text
+
+    response = waiting_room_matches()
+    assert response.status_code == 200, response.text
+    data = response.json()
+    ids = [match["match_id"] for match in data]
+    assert "match_private" not in ids
+
+
+def test_cannot_create_or_join_second_active_match():
+    reset_game_server()
+
+    # User 1
+    assert register_user("u_active_1", "User1").status_code == 200
+    token1 = get_token(login_user("u_active_1"))
+
+    # User 2
+    assert register_user("u_active_2", "User2").status_code == 200
+    token2 = get_token(login_user("u_active_2"))
+
+    # User 1 creates first active match
+    response = create_match("match_active_a", token1, is_public=True, max_players=2)
+    assert response.status_code == 200, response.text
+
+    # User 1 cannot create a second active match
+    response = create_match("match_active_b_fail", token1, is_public=True, max_players=2)
+    assert response.status_code == 400, response.text
+
+    # User 2 creates another match
+    response = create_match("match_active_b", token2, is_public=True, max_players=2)
+    assert response.status_code == 200, response.text
+
+    # User 1 cannot join another active match
+    response = join_match("match_active_b", token1)
+    assert response.status_code == 400, response.text
+
+
+def test_full_flow_victory_with_two_players():
+    reset_game_server()
+
+    # User 1
+    assert register_user("u_v1", "Marwan").status_code == 200
+    token1 = get_token(login_user("u_v1"))
+
+    # User 2
+    assert register_user("u_v2", "Ilyas").status_code == 200
+    token2 = get_token(login_user("u_v2"))
+
+    # Create match and auto-join owner
+    response = create_match("match_victory", token1, is_public=True, max_players=2)
+    assert response.status_code == 200, response.text
+    data = response.json()
+    assert data["players_count"] == 1
+    assert data["owner_user_id"] == "u_v1"
+
+    # Second player joins
+    response = join_match("match_victory", token2)
+    assert response.status_code == 200, response.text
+    data = response.json()
+    assert data["players_count"] == 2
+
+    # Map
+    assert create_map("map_victory", "Arena", "maps/arena.tmx").status_code == 200
+    assert assign_map_to_match("match_victory", "map_victory").status_code == 200
+
+    # Monster type with 1 HP => kill in one hit
+    assert create_monster_type(
+        "mt_victory",
+        "Goblin",
+        base_hp=1,
+        base_damage=5,
+        speed=1.0,
+        score_value=100
+    ).status_code == 200
+
+    # Spawn monster
+    response = spawn_monster("match_victory", "mt_victory", "mi_victory", 5, 5, "idle")
+    assert response.status_code == 200, response.text
+
+    # Start match
+    response = start_match("match_victory")
+    assert response.status_code == 200, response.text
+    assert response.json()["status"] == "started"
+
+    # Move player 1
+    response = move_player("match_victory", token1, "right")
+    assert response.status_code == 200, response.text
+
+    # Kill monster => victory
+    response = damage_monster("match_victory", token1, "mi_victory")
+    assert response.status_code == 200, response.text
+    data = response.json()
+
+    assert data["status"] == "ended"
+    assert data["resultat partie"] == "victory"
+    assert data["end_reason"] == "all_monsters_dead"
+    assert data["ended_at"] is not None
+    assert data["monsters"][0]["current_hp"] == 0
+    assert data["monsters"][0]["current_state"] == "dead"
+
+    # Score of player 1 increased
+    player1 = next(player for player in data["players"] if player["player_id"] == "u_v1")
+    assert player1["player_score"] == 100
+
+
+def test_full_flow_defeat():
+    reset_game_server()
+
+    # User
+    assert register_user("u_defeat", "Solo").status_code == 200
+    token = get_token(login_user("u_defeat"))
+
+    # Create match
+    response = create_match("match_defeat", token, is_public=True, max_players=2)
+    assert response.status_code == 200, response.text
+
+    # Map
+    assert create_map("map_defeat", "Dungeon", "maps/dungeon.tmx").status_code == 200
+    assert assign_map_to_match("match_defeat", "map_defeat").status_code == 200
+
+    # Strong monster
+    assert create_monster_type(
+        "mt_defeat",
+        "Dragon",
+        base_hp=100,
+        base_damage=999,
+        speed=1.0,
+        score_value=500
+    ).status_code == 200
+
+    # Spawn monster
+    assert spawn_monster("match_defeat", "mt_defeat", "mi_defeat", 3, 3, "idle").status_code == 200
+
+    # Start match
+    response = start_match("match_defeat")
+    assert response.status_code == 200, response.text
+
+    # Monster attacks player => defeat
+    response = damage_player("match_defeat", "mi_defeat", "u_defeat")
+    assert response.status_code == 200, response.text
+    data = response.json()
+
+    assert data["status"] == "ended"
+    assert data["resultat partie"] == "defeat"
+    assert data["end_reason"] == "all_players_dead"
+    assert data["ended_at"] is not None
+    assert data["players"][0]["player_hp"] == 0
+    assert data["players"][0]["is_alive"] is False
+
+
+def test_quit_match_clears_active_match_and_allows_new_match():
+    reset_game_server()
+
+    # User
+    assert register_user("u_quit", "Quitter").status_code == 200
+    token = get_token(login_user("u_quit"))
+
+    # Create match => auto-join
+    response = create_match("match_quit", token, is_public=True, max_players=2)
+    assert response.status_code == 200, response.text
+
+    # Quit
+    response = quit_match("match_quit", token)
+    assert response.status_code == 200, response.text
+
+    # User should be free again to create another match
+    response = create_match("match_after_quit", token, is_public=True, max_players=2)
+    assert response.status_code == 200, response.text
+
+
+def test_invalid_token_is_rejected():
+    reset_game_server()
+
+    assert register_user("u_token", "TokenUser").status_code == 200
+    token = get_token(login_user("u_token"))
+    assert create_match("match_token", token, is_public=True, max_players=2).status_code == 200
+
+    # Invalid token when joining
+    response = join_match("match_token", "invalid-token")
+    assert response.status_code in (400, 404), response.text
+
+    # Invalid token when moving
+    response = client.post("/move_player/match_token", json={
+        "token": "invalid-token",
+        "direction": "up"
+    })
+    assert response.status_code in (400, 404), response.text
