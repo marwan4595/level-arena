@@ -128,5 +128,6 @@ class GameServer:
         if user_id in self.active_match_by_user_id:
             self.active_match_by_user_id.pop(user_id)
     
-    
+    def clear_active_match_for_all_user(self):
+        self.active_match_by_user_id.clear()
     

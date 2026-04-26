@@ -432,3 +432,65 @@ def test_profil_returns_user_info():
     assert data["user_id"] == "u_profile"
     assert data["username"] == "ProfileUser"
     assert data["score"] == 0
+    
+def test_owner_can_save_match():
+    reset_game_server()
+
+    # Owner
+    assert register_user("u_save", "SaveOwner").status_code == 200
+    token = get_token(login_user("u_save"))
+
+    # Create match
+    response = create_match("match_save", token, is_public=True, max_players=2)
+    assert response.status_code == 200, response.text
+
+    # Map
+    assert create_map("map_save", "Arena Save", "maps/save.tmx").status_code == 200
+    assert assign_map_to_match("match_save", "map_save").status_code == 200
+
+    # Start match
+    response = start_match("match_save")
+    assert response.status_code == 200, response.text
+
+    # Save match
+    response = client.post("/save_match", json={
+        "match_id": "match_save",
+        "token": token
+    })
+    assert response.status_code == 200, response.text
+
+    data = response.json()
+    assert data["match_id"] == "match_save"
+    assert data["status"] == "not_finished"
+    assert data["is_saved"] is True
+    assert data["saved_at"] is not None
+    
+def test_non_owner_cannot_save_match():
+    reset_game_server()
+
+    # Owner
+    assert register_user("u_owner_save", "OwnerSave").status_code == 200
+    owner_token = get_token(login_user("u_owner_save"))
+
+    # Other user
+    assert register_user("u_other_save", "OtherSave").status_code == 200
+    other_token = get_token(login_user("u_other_save"))
+
+    # Owner creates match
+    response = create_match("match_owner_save", owner_token, is_public=True, max_players=2)
+    assert response.status_code == 200, response.text
+
+    # Map
+    assert create_map("map_owner_save", "Arena Owner", "maps/owner.tmx").status_code == 200
+    assert assign_map_to_match("match_owner_save", "map_owner_save").status_code == 200
+
+    # Start match
+    response = start_match("match_owner_save")
+    assert response.status_code == 200, response.text
+
+    # Other user tries to save
+    response = client.post("/save_match", json={
+        "match_id": "match_owner_save",
+        "token": other_token
+    })
+    assert response.status_code == 400, response.text
