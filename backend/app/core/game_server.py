@@ -44,6 +44,12 @@ class GameServer:
         self.sessions_by_token[token] = user
         return token
     
+    def remove_session(self, token):
+        if token in self.sessions_by_token:
+            self.sessions_by_token.pop(token)
+            return self.get_user_by_token(token)
+        return None
+    
     def get_user_by_token(self, token):
         if token in self.sessions_by_token:
             return self.sessions_by_token[token]
