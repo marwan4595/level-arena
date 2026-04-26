@@ -9,7 +9,7 @@ from backend.app.schemas.map_requests import CreateMapRequest
 from backend.app.schemas.match_requests import CreateMatchRequest
 from backend.app.schemas.monster_requests import CreateMonsterTypeRequest, DamageMonsterRequest, SpawnMonsterInstanceRequest
 from backend.app.schemas.player_requests import AddPlayerToMatchRequest, DamagePlayerRequest, MovePlayerRequest, PlayerQuitMatchRequest
-from backend.app.schemas.user_requests import CreateUserRequest, LoginRequest
+from backend.app.schemas.user_requests import CreateUserRequest, LoginRequest, LogoutRequest
 
 app = FastAPI()
 
@@ -43,6 +43,20 @@ def login(data: LoginRequest):
         "user": user.user_info()
     }
     
+@app.post("/logout")
+def logout(data: LogoutRequest):
+    user = game_server.get_user_by_token(data.token)
+    if user is None:
+        raise HTTPException(status_code=404, detail="utilisateur introuvable")
+    result = game_server.remove_session(data.token)
+    if result is None:
+        raise HTTPException(status_code=400, detail="utilisateur n'a pas pu être deconnecter de la session")
+    return {
+        "message": "Déconnection réussie.",
+        "token": str(data.token),
+        "user": result.user_id
+    }
+    
     
 @app.post("/create_match/{match_id}")
 def create_match(match_id, data:CreateMatchRequest):
@@ -51,8 +65,9 @@ def create_match(match_id, data:CreateMatchRequest):
     if user is None:
         raise HTTPException(status_code=404, detail="utilisateur introuvable")
     
-    if game_server.get_active_match_for_user(user.user_id):
-        raise HTTPException(status_code=400, detail="vous participez déjà à une partie en cours")
+    active_match = game_server.get_active_match_for_user(user.user_id)
+    if active_match is not None:
+        raise HTTPException(status_code=400, detail="Vous participez déjà à une partie en cours.")
     
     match = game_server.create_match(match_id, user.user_id, data.is_public, data.max_players )
     
@@ -91,8 +106,9 @@ def add_player_to_match(match_id, data:AddPlayerToMatchRequest):
     if(match is None):
         raise HTTPException(status_code=404, detail="la partie avec ce match_id n'existe pas")
     
-    if game_server.get_active_match_for_user(user.user_id):
-        raise HTTPException(status_code=400, detail="vous participez déjà à une partie en cours")
+    active_match = game_server.get_active_match_for_user(user.user_id)
+    if active_match is not None:
+        raise HTTPException(status_code=400, detail="Vous participez déjà à une partie en cours.")
     
     player = MatchPlayer(player_id = user.user_id, user = user)
     player_added = match.add_player(player)

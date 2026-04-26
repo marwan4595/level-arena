@@ -370,3 +370,47 @@ def test_invalid_token_is_rejected():
         "direction": "up"
     })
     assert response.status_code in (400, 404), response.text
+    
+def test_logout_invalidates_session():
+    reset_game_server()
+
+    # Register + login
+    assert register_user("u_logout", "LogoutUser").status_code == 200
+    token = get_token(login_user("u_logout"))
+
+    # Logout
+    response = client.post("/logout", json={
+        "token": token
+    })
+    assert response.status_code == 200, response.text
+
+    # Old token must no longer work
+    response = create_match("match_after_logout", token, is_public=True, max_players=2)
+    assert response.status_code in (400, 404), response.text
+
+
+def test_logout_does_not_clear_active_match():
+    reset_game_server()
+
+    # Register + login
+    assert register_user("u_logout_active", "LogoutActive").status_code == 200
+    token = get_token(login_user("u_logout_active"))
+
+    # Create active match
+    response = create_match("match_logout_active", token, is_public=True, max_players=2)
+    assert response.status_code == 200, response.text
+
+    # Logout
+    response = client.post("/logout", json={
+        "message": "Déconnection réussie.",
+        "token": token,
+        "user": "u_logout_active"
+    })
+    assert response.status_code == 200, response.text
+
+    # Login again
+    token2 = get_token(login_user("u_logout_active"))
+
+    # User should still be blocked from creating another active match
+    response = create_match("match_second_after_relogin", token2, is_public=True, max_players=2)
+    assert response.status_code == 400, response.text
