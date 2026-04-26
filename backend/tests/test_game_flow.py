@@ -414,3 +414,21 @@ def test_logout_does_not_clear_active_match():
     # User should still be blocked from creating another active match
     response = create_match("match_second_after_relogin", token2, is_public=True, max_players=2)
     assert response.status_code == 400, response.text
+    
+def test_profil_returns_user_info():
+    reset_game_server()
+
+    # Register + login
+    assert register_user("u_profile", "ProfileUser").status_code == 200
+    token = get_token(login_user("u_profile"))
+
+    # Profil
+    response = client.post("/profil", json={
+        "token": token
+    })
+    assert response.status_code == 200, response.text
+
+    data = response.json()
+    assert data["user_id"] == "u_profile"
+    assert data["username"] == "ProfileUser"
+    assert data["score"] == 0

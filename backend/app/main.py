@@ -9,7 +9,7 @@ from backend.app.schemas.map_requests import CreateMapRequest
 from backend.app.schemas.match_requests import CreateMatchRequest
 from backend.app.schemas.monster_requests import CreateMonsterTypeRequest, DamageMonsterRequest, SpawnMonsterInstanceRequest
 from backend.app.schemas.player_requests import AddPlayerToMatchRequest, DamagePlayerRequest, MovePlayerRequest, PlayerQuitMatchRequest
-from backend.app.schemas.user_requests import CreateUserRequest, LoginRequest, LogoutRequest
+from backend.app.schemas.user_requests import CreateUserRequest, GetProfilRequest, LoginRequest, LogoutRequest
 
 app = FastAPI()
 
@@ -56,6 +56,13 @@ def logout(data: LogoutRequest):
         "token": str(data.token),
         "user": result.user_id
     }
+    
+@app.post("/profil")
+def get_profil(data: GetProfilRequest):
+    user = game_server.get_user_by_token(data.token)
+    if user is None:
+        raise HTTPException(status_code=404, detail="utilisateur introuvable")
+    return user.user_info()
     
     
 @app.post("/create_match/{match_id}")

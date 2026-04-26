@@ -9,3 +9,6 @@ class LoginRequest(BaseModel):
     
 class LogoutRequest(BaseModel):
     token: str
+    
+class GetProfilRequest(BaseModel):
+    token: str
