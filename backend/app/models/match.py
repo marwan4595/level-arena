@@ -15,7 +15,8 @@ class Match:
         seed = None,
         started_at = None,
         ended_at = None,
-        monster_instances_by_id = None
+        monster_instances_by_id = None,
+        score_committed = False
     ):
         if players_by_id is None:
             players_by_id = {}
@@ -36,6 +37,7 @@ class Match:
         self.ended_at = ended_at
         self.monster_instances_by_id = monster_instances_by_id
         self.end_reason = None
+        self.score_committed = score_committed
         
     def add_player(self, player):
         
@@ -245,10 +247,16 @@ class Match:
                 return
         
             if len(self.monster_instances_by_id) > 0 and self.alive_monsters_count() == 0:
+                self.update_score_players_after_win()
                 self.end_match("all_monsters_dead")
                 return
         return
-            
+    
+    def update_score_players_after_win(self):
+        if not self.score_committed :  
+            for player in self.players_by_id.values():
+                player.user.score += player.score
+
     def get_match_result(self):
         if self.status == "ended":
             if self.alive_players_count() > 0:
