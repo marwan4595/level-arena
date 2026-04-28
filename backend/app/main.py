@@ -324,4 +324,18 @@ def quit_match(match_id, data:PlayerQuitMatchRequest):
     game_server.clear_active_match_for_user(user.user_id)
     
     return {"player_removed ": user.user_id }
+
+@app.post("/list_saved_matches")
+def list_saved_matches(data: GetProfilRequest):
+    user = game_server.get_user_by_token(data.token)
+    if user is None:
+        raise HTTPException(status_code=404, detail="L'utilisateur n'existe pas.")
+    
+    list_match = []
+    
+    for match in game_server.matches_by_id.values():
+        if match.owner_user_id == user.user_id and match.is_saved and match.status == "not_finished":
+            list_match.append(match.match_info())
+            
+    return list_match
     

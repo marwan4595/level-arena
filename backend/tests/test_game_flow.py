@@ -494,3 +494,53 @@ def test_non_owner_cannot_save_match():
         "token": other_token
     })
     assert response.status_code == 400, response.text
+    
+def test_list_saved_matches_returns_only_owner_saves():
+    reset_game_server()
+
+    # Owner
+    assert register_user("u_save_list_owner", "OwnerList").status_code == 200
+    owner_token = get_token(login_user("u_save_list_owner"))
+
+    # Other user
+    assert register_user("u_save_list_other", "OtherList").status_code == 200
+    other_token = get_token(login_user("u_save_list_other"))
+
+    # Owner creates match
+    response = create_match("match_saved_list", owner_token, is_public=True, max_players=2)
+    assert response.status_code == 200, response.text
+
+    # Map
+    assert create_map("map_saved_list", "Arena Saved", "maps/saved_list.tmx").status_code == 200
+    assert assign_map_to_match("match_saved_list", "map_saved_list").status_code == 200
+
+    # Start match
+    response = start_match("match_saved_list")
+    assert response.status_code == 200, response.text
+
+    # Save match
+    response = client.post("/save_match", json={
+        "match_id": "match_saved_list",
+        "token": owner_token
+    })
+    assert response.status_code == 200, response.text
+
+    # Owner sees the saved match
+    response = client.post("/list_saved_matches", json={
+        "token": owner_token
+    })
+    assert response.status_code == 200, response.text
+    data = response.json()
+
+    ids = [match["match_id"] for match in data]
+    assert "match_saved_list" in ids
+
+    # Other user does not see it
+    response = client.post("/list_saved_matches", json={
+        "token": other_token
+    })
+    assert response.status_code == 200, response.text
+    data = response.json()
+
+    ids = [match["match_id"] for match in data]
+    assert "match_saved_list" not in ids
