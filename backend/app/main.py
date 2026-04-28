@@ -338,4 +338,28 @@ def list_saved_matches(data: GetProfilRequest):
             list_match.append(match.match_info())
             
     return list_match
+
+@app.post("/reload_saved_match/{match_id}")
+def reload_saved_match(match_id, data: GetProfilRequest):
+    user = game_server.get_user_by_token(data.token)
+    if user is None:
+        raise HTTPException(status_code=404, detail="L'utilisateur n'existe pas.")
     
+    match = game_server.get_match(match_id)
+    if match is None:
+        raise HTTPException(status_code=404, detail="le match n'existe pas")
+    
+    if match.owner_user_id != user.user_id:
+        raise HTTPException(status_code=400, detail="Le user n'est pas le owner du match")
+    
+    active_match = game_server.get_active_match_for_user(user.user_id)
+    if active_match is not None:
+        raise HTTPException(status_code=400, detail="Vous participez déjà à une partie en cours.")
+    
+    if not match.is_saved or match.status != "not_finished":
+        raise HTTPException(status_code=400, detail="pas un match sauvegarder")
+    
+    match.reload_match()
+    game_server.set_active_match_for_user(user.user_id, match_id)
+    
+    return match.match_info()

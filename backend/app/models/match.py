@@ -284,3 +284,11 @@ class Match:
     
     def remove_all_players_in_match(self):
         self.players_by_id.clear()
+        
+    def reload_match(self):
+        self.started = False
+        self.status = "waiting"
+        self.is_saved = False
+        self.saved_at = None
+        self.end_reason = None
+        self.ended_at = None
