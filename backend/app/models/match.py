@@ -16,7 +16,9 @@ class Match:
         started_at = None,
         ended_at = None,
         monster_instances_by_id = None,
-        score_committed = False
+        score_committed = False,
+        is_saved = False,
+        saved_at = None
     ):
         if players_by_id is None:
             players_by_id = {}
@@ -38,6 +40,8 @@ class Match:
         self.monster_instances_by_id = monster_instances_by_id
         self.end_reason = None
         self.score_committed = score_committed
+        self.is_saved = is_saved
+        self.saved_at = saved_at
         
     def add_player(self, player):
         
@@ -82,7 +86,9 @@ class Match:
             "monsters_count": len(self.monster_instances_by_id),
             "monsters": [monster.monster_instance_info() for monster in self.monster_instances_by_id.values()],
             "resultat partie": self.get_match_result(),
-            "end_reason": self.end_reason
+            "end_reason": self.end_reason,
+            "is_saved": self.is_saved,
+            "saved_at": self.saved_at
         }
         
     def can_start(self):
@@ -90,6 +96,18 @@ class Match:
     
     def can_end(self):
         return self.started and self.status != "ended"
+    
+    def can_save(self):
+        return self.started and self.status != "ended"
+    
+    def save_match(self):
+        if self.can_save():
+            self.is_saved = True
+            self.saved_at = datetime.now()
+            self.status = "not_finished"
+            self.started = False
+            return True
+        return False
     
     def start_match(self):
         if not self.can_start():
@@ -266,3 +284,11 @@ class Match:
     
     def remove_all_players_in_match(self):
         self.players_by_id.clear()
+        
+    def reload_match(self):
+        self.started = False
+        self.status = "waiting"
+        self.is_saved = False
+        self.saved_at = None
+        self.end_reason = None
+        self.ended_at = None

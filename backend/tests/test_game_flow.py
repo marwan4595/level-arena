@@ -432,3 +432,235 @@ def test_profil_returns_user_info():
     assert data["user_id"] == "u_profile"
     assert data["username"] == "ProfileUser"
     assert data["score"] == 0
+    
+def test_owner_can_save_match():
+    reset_game_server()
+
+    # Owner
+    assert register_user("u_save", "SaveOwner").status_code == 200
+    token = get_token(login_user("u_save"))
+
+    # Create match
+    response = create_match("match_save", token, is_public=True, max_players=2)
+    assert response.status_code == 200, response.text
+
+    # Map
+    assert create_map("map_save", "Arena Save", "maps/save.tmx").status_code == 200
+    assert assign_map_to_match("match_save", "map_save").status_code == 200
+
+    # Start match
+    response = start_match("match_save")
+    assert response.status_code == 200, response.text
+
+    # Save match
+    response = client.post("/save_match", json={
+        "match_id": "match_save",
+        "token": token
+    })
+    assert response.status_code == 200, response.text
+
+    data = response.json()
+    assert data["match_id"] == "match_save"
+    assert data["status"] == "not_finished"
+    assert data["is_saved"] is True
+    assert data["saved_at"] is not None
+    
+def test_non_owner_cannot_save_match():
+    reset_game_server()
+
+    # Owner
+    assert register_user("u_owner_save", "OwnerSave").status_code == 200
+    owner_token = get_token(login_user("u_owner_save"))
+
+    # Other user
+    assert register_user("u_other_save", "OtherSave").status_code == 200
+    other_token = get_token(login_user("u_other_save"))
+
+    # Owner creates match
+    response = create_match("match_owner_save", owner_token, is_public=True, max_players=2)
+    assert response.status_code == 200, response.text
+
+    # Map
+    assert create_map("map_owner_save", "Arena Owner", "maps/owner.tmx").status_code == 200
+    assert assign_map_to_match("match_owner_save", "map_owner_save").status_code == 200
+
+    # Start match
+    response = start_match("match_owner_save")
+    assert response.status_code == 200, response.text
+
+    # Other user tries to save
+    response = client.post("/save_match", json={
+        "match_id": "match_owner_save",
+        "token": other_token
+    })
+    assert response.status_code == 400, response.text
+    
+def test_list_saved_matches_returns_only_owner_saves():
+    reset_game_server()
+
+    # Owner
+    assert register_user("u_save_list_owner", "OwnerList").status_code == 200
+    owner_token = get_token(login_user("u_save_list_owner"))
+
+    # Other user
+    assert register_user("u_save_list_other", "OtherList").status_code == 200
+    other_token = get_token(login_user("u_save_list_other"))
+
+    # Owner creates match
+    response = create_match("match_saved_list", owner_token, is_public=True, max_players=2)
+    assert response.status_code == 200, response.text
+
+    # Map
+    assert create_map("map_saved_list", "Arena Saved", "maps/saved_list.tmx").status_code == 200
+    assert assign_map_to_match("match_saved_list", "map_saved_list").status_code == 200
+
+    # Start match
+    response = start_match("match_saved_list")
+    assert response.status_code == 200, response.text
+
+    # Save match
+    response = client.post("/save_match", json={
+        "match_id": "match_saved_list",
+        "token": owner_token
+    })
+    assert response.status_code == 200, response.text
+
+    # Owner sees the saved match
+    response = client.post("/list_saved_matches", json={
+        "token": owner_token
+    })
+    assert response.status_code == 200, response.text
+    data = response.json()
+
+    ids = [match["match_id"] for match in data]
+    assert "match_saved_list" in ids
+
+    # Other user does not see it
+    response = client.post("/list_saved_matches", json={
+        "token": other_token
+    })
+    assert response.status_code == 200, response.text
+    data = response.json()
+
+    ids = [match["match_id"] for match in data]
+    assert "match_saved_list" not in ids
+    
+def test_owner_can_reload_saved_match():
+    reset_game_server()
+
+    # Owner
+    assert register_user("u_reload_owner", "ReloadOwner").status_code == 200
+    owner_token = get_token(login_user("u_reload_owner"))
+
+    # Create match
+    response = create_match("match_reload", owner_token, is_public=True, max_players=2)
+    assert response.status_code == 200, response.text
+
+    # Map
+    assert create_map("map_reload", "Arena Reload", "maps/reload.tmx").status_code == 200
+    assert assign_map_to_match("match_reload", "map_reload").status_code == 200
+
+    # Start match
+    response = start_match("match_reload")
+    assert response.status_code == 200, response.text
+    started_at_before_save = response.json()["started_at"]
+
+    # Save match
+    response = client.post("/save_match", json={
+        "match_id": "match_reload",
+        "token": owner_token
+    })
+    assert response.status_code == 200, response.text
+    saved_data = response.json()
+    assert saved_data["status"] == "not_finished"
+    assert saved_data["is_saved"] is True
+
+    # Reload saved match
+    response = client.post("/reload_saved_match/match_reload", json={
+        "token": owner_token
+    })
+    assert response.status_code == 200, response.text
+
+    data = response.json()
+    assert data["match_id"] == "match_reload"
+    assert data["status"] == "waiting"
+    assert data["is_saved"] is False
+    assert data["saved_at"] is None
+    assert data["end_reason"] is None
+    assert data["ended_at"] is None
+    assert data["started_at"] == started_at_before_save
+
+    active_match = game_server.get_active_match_for_user("u_reload_owner")
+    assert active_match is not None
+    assert active_match.match_id == "match_reload"
+
+
+def test_non_owner_cannot_reload_saved_match():
+    reset_game_server()
+
+    # Owner
+    assert register_user("u_reload_owner_2", "ReloadOwner2").status_code == 200
+    owner_token = get_token(login_user("u_reload_owner_2"))
+
+    # Other user
+    assert register_user("u_reload_other", "ReloadOther").status_code == 200
+    other_token = get_token(login_user("u_reload_other"))
+
+    # Create match
+    response = create_match("match_reload_forbidden", owner_token, is_public=True, max_players=2)
+    assert response.status_code == 200, response.text
+
+    # Map
+    assert create_map("map_reload_forbidden", "Arena Reload 2", "maps/reload2.tmx").status_code == 200
+    assert assign_map_to_match("match_reload_forbidden", "map_reload_forbidden").status_code == 200
+
+    # Start match
+    response = start_match("match_reload_forbidden")
+    assert response.status_code == 200, response.text
+
+    # Save match
+    response = client.post("/save_match", json={
+        "match_id": "match_reload_forbidden",
+        "token": owner_token
+    })
+    assert response.status_code == 200, response.text
+
+    # Other user cannot reload it
+    response = client.post("/reload_saved_match/match_reload_forbidden", json={
+        "token": other_token
+    })
+    assert response.status_code == 400, response.text
+
+
+def test_reloaded_public_match_appears_in_waiting_room():
+    reset_game_server()
+
+    assert register_user("u_reload_wait", "ReloadWait").status_code == 200
+    token = get_token(login_user("u_reload_wait"))
+
+    response = create_match("match_reload_wait", token, is_public=True, max_players=2)
+    assert response.status_code == 200, response.text
+
+    assert create_map("map_reload_wait", "Arena Reload Wait", "maps/reload_wait.tmx").status_code == 200
+    assert assign_map_to_match("match_reload_wait", "map_reload_wait").status_code == 200
+
+    response = start_match("match_reload_wait")
+    assert response.status_code == 200, response.text
+
+    response = client.post("/save_match", json={
+        "match_id": "match_reload_wait",
+        "token": token
+    })
+    assert response.status_code == 200, response.text
+
+    response = client.post("/reload_saved_match/match_reload_wait", json={
+        "token": token
+    })
+    assert response.status_code == 200, response.text
+
+    response = waiting_room_matches()
+    assert response.status_code == 200, response.text
+    data = response.json()
+
+    ids = [match["match_id"] for match in data]
+    assert "match_reload_wait" in ids
