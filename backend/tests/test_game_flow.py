@@ -954,3 +954,71 @@ def test_seed_demo_data_is_idempotent():
 
     assert data["created_maps"] == []
     assert data["created_monster_types"] == []
+    
+def test_list_monster_types_returns_empty_list_when_no_monster_types_exist():
+    reset_game_server()
+
+    response = client.get("/list_monster_types")
+
+    assert response.status_code == 200, response.text
+    assert response.json() == []
+
+
+def test_list_monster_types_returns_created_monster_types():
+    reset_game_server()
+
+    assert create_monster_type(
+        "mt_list_goblin",
+        "Gobelin",
+        base_hp=30,
+        base_damage=5,
+        speed=1.0,
+        score_value=50
+    ).status_code == 200
+
+    assert create_monster_type(
+        "mt_list_orc",
+        "Orc",
+        base_hp=60,
+        base_damage=10,
+        speed=0.8,
+        score_value=100
+    ).status_code == 200
+
+    response = client.get("/list_monster_types")
+
+    assert response.status_code == 200, response.text
+
+    data = response.json()
+    assert len(data) == 2
+
+    monster_type_ids = [
+        monster_type["monster_type_id"]
+        for monster_type in data
+    ]
+
+    assert "mt_list_goblin" in monster_type_ids
+    assert "mt_list_orc" in monster_type_ids
+
+
+def test_list_monster_types_returns_seeded_monster_types():
+    reset_game_server()
+
+    seed_response = client.post("/seed_demo_data")
+    assert seed_response.status_code == 200, seed_response.text
+
+    response = client.get("/list_monster_types")
+
+    assert response.status_code == 200, response.text
+
+    data = response.json()
+    assert len(data) == 3
+
+    monster_type_ids = [
+        monster_type["monster_type_id"]
+        for monster_type in data
+    ]
+
+    assert "goblin" in monster_type_ids
+    assert "orc" in monster_type_ids
+    assert "slime" in monster_type_ids

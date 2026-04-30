@@ -401,4 +401,13 @@ def reload_saved_match(match_id, data: GetProfilRequest):
 @app.post("/seed_demo_data")
 def seed_demo_data():
     return game_server.seed_demo_data()
+
+@app.get("/list_monster_types")
+def list_monster_types():
+    list_monster_type_info = []
+    
+    for monster_type in game_server.monster_type_by_id.values():
+        list_monster_type_info.append(monster_type.monster_type_info())
+        
+    return list_monster_type_info
     
