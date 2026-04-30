@@ -220,6 +220,24 @@ def create_map(data:CreateMapRequest):
     map_created = game_server.create_map(game_map) 
     return map_created.map_info()
 
+@app.get("/list_maps")
+def list_maps():
+    list_maps_info = []
+    for map in game_server.maps_by_id.values():
+        list_maps_info.append(map.map_info())
+    
+    return list_maps_info
+
+@app.get("/get_map/{map_id}")
+def get_map(map_id):
+    
+    game_map = game_server.get_map(map_id)
+    
+    if game_map is None:
+        raise HTTPException(status_code=404, detail="La map n'existe pas.")
+    
+    return game_map.map_info()
+
 @app.post("/assign_map_to_match/{match_id}/{map_id}")
 def assign_map_to_match(match_id, map_id):
     match = game_server.get_match(match_id)

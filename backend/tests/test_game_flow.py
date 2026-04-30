@@ -815,3 +815,53 @@ def test_current_user_state_returns_active_match():
     assert data["active_match"] is not None
     assert data["active_match"]["match_id"] == "match_state_active"
     assert data["active_match"]["status"] == "waiting"
+    
+def test_list_maps_returns_empty_list_when_no_maps_exist():
+    reset_game_server()
+
+    response = client.get("/list_maps")
+
+    assert response.status_code == 200, response.text
+    assert response.json() == []
+
+
+def test_list_maps_returns_created_maps():
+    reset_game_server()
+
+    assert create_map("map_1", "First Map", "maps/first.tmx").status_code == 200
+    assert create_map("map_2", "Second Map", "maps/second.tmx").status_code == 200
+
+    response = client.get("/list_maps")
+
+    assert response.status_code == 200, response.text
+
+    data = response.json()
+    assert len(data) == 2
+
+    map_ids = [game_map["id"] for game_map in data]
+    assert "map_1" in map_ids
+    assert "map_2" in map_ids
+
+
+def test_get_map_returns_existing_map():
+    reset_game_server()
+
+    assert create_map("map_get", "Map To Get", "maps/get.tmx").status_code == 200
+
+    response = client.get("/get_map/map_get")
+
+    assert response.status_code == 200, response.text
+
+    data = response.json()
+    assert data["id"] == "map_get"
+    assert data["name"] == "Map To Get"
+    assert data["tmx_path"] == "maps/get.tmx"
+
+
+def test_get_map_returns_404_when_map_does_not_exist():
+    reset_game_server()
+
+    response = client.get("/get_map/unknown_map")
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "La map n'existe pas."
