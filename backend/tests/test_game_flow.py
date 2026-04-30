@@ -664,3 +664,113 @@ def test_reloaded_public_match_appears_in_waiting_room():
 
     ids = [match["match_id"] for match in data]
     assert "match_reload_wait" in ids
+    
+
+def test_auto_victory_clears_active_match_and_allows_new_match():
+    reset_game_server()
+
+    assert register_user("u_auto_victory", "AutoVictory").status_code == 200
+    token = get_token(login_user("u_auto_victory"))
+
+    response = create_match("match_auto_victory", token, is_public=True, max_players=2)
+    assert response.status_code == 200, response.text
+
+    assert create_map("map_auto_victory", "Arena Auto Victory", "maps/auto_victory.tmx").status_code == 200
+    assert assign_map_to_match("match_auto_victory", "map_auto_victory").status_code == 200
+
+    assert create_monster_type(
+        "mt_auto_victory",
+        "Weak Goblin",
+        base_hp=1,
+        base_damage=5,
+        speed=1.0,
+        score_value=100
+    ).status_code == 200
+
+    assert spawn_monster(
+        "match_auto_victory",
+        "mt_auto_victory",
+        "mi_auto_victory",
+        5,
+        5,
+        "idle"
+    ).status_code == 200
+
+    response = start_match("match_auto_victory")
+    assert response.status_code == 200, response.text
+
+    response = damage_monster("match_auto_victory", token, "mi_auto_victory")
+    assert response.status_code == 200, response.text
+
+    data = response.json()
+    assert data["status"] == "ended"
+    assert data["resultat partie"] == "victory"
+    assert data["end_reason"] == "all_monsters_dead"
+
+    active_match = game_server.get_active_match_for_user("u_auto_victory")
+    assert active_match is None
+
+    ended_match = game_server.get_match("match_auto_victory")
+    assert ended_match.score_committed is True
+
+    response = client.post("/profil", json={
+        "token": token
+    })
+    assert response.status_code == 200, response.text
+    assert response.json()["score"] == 100
+
+    response = create_match("match_after_auto_victory", token, is_public=True, max_players=2)
+    assert response.status_code == 200, response.text
+    
+def test_auto_defeat_clears_active_match_and_allows_new_match():
+    reset_game_server()
+
+    assert register_user("u_auto_defeat", "AutoDefeat").status_code == 200
+    token = get_token(login_user("u_auto_defeat"))
+
+    response = create_match("match_auto_defeat", token, is_public=True, max_players=2)
+    assert response.status_code == 200, response.text
+
+    assert create_map("map_auto_defeat", "Arena Auto Defeat", "maps/auto_defeat.tmx").status_code == 200
+    assert assign_map_to_match("match_auto_defeat", "map_auto_defeat").status_code == 200
+
+    assert create_monster_type(
+        "mt_auto_defeat",
+        "Strong Dragon",
+        base_hp=100,
+        base_damage=999,
+        speed=1.0,
+        score_value=500
+    ).status_code == 200
+
+    assert spawn_monster(
+        "match_auto_defeat",
+        "mt_auto_defeat",
+        "mi_auto_defeat",
+        5,
+        5,
+        "idle"
+    ).status_code == 200
+
+    response = start_match("match_auto_defeat")
+    assert response.status_code == 200, response.text
+
+    response = damage_player("match_auto_defeat", "mi_auto_defeat", "u_auto_defeat")
+    assert response.status_code == 200, response.text
+
+    data = response.json()
+    assert data["status"] == "ended"
+    assert data["resultat partie"] == "defeat"
+    assert data["end_reason"] == "all_players_dead"
+
+    active_match = game_server.get_active_match_for_user("u_auto_defeat")
+    assert active_match is None
+
+    response = client.post("/profil", json={
+        "token": token
+    })
+    assert response.status_code == 200, response.text
+    assert response.json()["score"] == 0
+
+    response = create_match("match_after_auto_defeat", token, is_public=True, max_players=2)
+    assert response.status_code == 200, response.text

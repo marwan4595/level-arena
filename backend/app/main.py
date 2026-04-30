@@ -15,6 +15,10 @@ app = FastAPI()
 
 game_server = GameServer()
 
+def clear_active_match_for_players(match):
+    for player in match.players_by_id.values():
+        game_server.clear_active_match_for_user(player.player_id)
+
 @app.get("/health")
 def get_health():
     return {
@@ -82,8 +86,7 @@ def save_match(data: SaveMatchRequest):
     if not save:
         raise HTTPException(status_code=400, detail="le match n'a pas pu être save")
     
-    for player in match.players_by_id.values():
-        game_server.clear_active_match_for_user(player.player_id)
+    clear_active_match_for_players(match)
     return match.match_info()
     
 
@@ -224,15 +227,12 @@ def end_match(match_id):
     if(match is None):
         raise HTTPException(status_code=404, detail="le match n'existe pas")
     
-    game_server.active_match_by_user_id
-    
     game_ended = match.end_match()
     
     if not game_ended:
         raise HTTPException(status_code=400, detail="Le match n'a pas pu se terminer.")
     
-    for player in match.players_by_id.values():
-        game_server.clear_active_match_for_user(player.player_id)
+    clear_active_match_for_players(match)
     
     return match.match_info()
 
@@ -258,9 +258,6 @@ def spawn_monster_in_match(data:SpawnMonsterInstanceRequest, match_id, monster_t
     monster_type = game_server.get_monster_type(monster_type_id)
     if monster_type is None:
         raise HTTPException(status_code=404, detail="le type de monstre n'existe pas")
-    
-    print(monster_type)
-    print(type(monster_type))
     
     monster_instance = MonsterInstance(
         data.monster_instance_id,
@@ -290,6 +287,9 @@ def damage_monster(data:DamageMonsterRequest, match_id):
     if not monster_damage:
         raise HTTPException(status_code=400, detail="le monstre n'a pas subi d'attaque")
     
+    if match.status == "ended":
+        clear_active_match_for_players(match)
+    
     return match.match_info()
 
 @app.post("/damage_player/{match_id}")
@@ -301,6 +301,9 @@ def damage_player(match_id, data:DamagePlayerRequest):
     player_damage = match.damage_player(data.monster_instance_id, data.player_id)
     if not player_damage:
         raise HTTPException(status_code=400, detail="le joueur n'a pas subi d'attaque")
+    
+    if match.status == "ended":
+        clear_active_match_for_players(match)
     
     return match.match_info()
 

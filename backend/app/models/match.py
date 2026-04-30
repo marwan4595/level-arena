@@ -274,6 +274,7 @@ class Match:
         if not self.score_committed :  
             for player in self.players_by_id.values():
                 player.user.score += player.score
+            self.score_committed = True
 
     def get_match_result(self):
         if self.status == "ended":
