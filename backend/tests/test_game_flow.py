@@ -46,11 +46,12 @@ def get_token(response):
     return data["token"]
 
 
-def create_match(match_id: str, token: str, is_public: bool = True, max_players: int = 2):
+def create_match(match_id: str, token: str, is_public: bool = True, max_players: int = 2, seed=None):
     return client.post(f"/create_match/{match_id}", json={
         "token": token,
         "is_public": is_public,
-        "max_players": max_players
+        "max_players": max_players,
+        "seed": seed
     })
 
 
@@ -865,3 +866,44 @@ def test_get_map_returns_404_when_map_does_not_exist():
 
     assert response.status_code == 404
     assert response.json()["detail"] == "La map n'existe pas."
+    
+def test_create_match_uses_provided_seed():
+    reset_game_server()
+
+    assert register_user("u_seed_custom", "SeedCustom").status_code == 200
+    token = get_token(login_user("u_seed_custom"))
+
+    response = create_match(
+        "match_seed_custom",
+        token,
+        is_public=True,
+        max_players=2,
+        seed=12345
+    )
+
+    assert response.status_code == 200, response.text
+
+    data = response.json()
+    assert data["match_id"] == "match_seed_custom"
+    assert data["seed"] == 12345
+
+
+def test_create_match_generates_seed_when_not_provided():
+    reset_game_server()
+
+    assert register_user("u_seed_auto", "SeedAuto").status_code == 200
+    token = get_token(login_user("u_seed_auto"))
+
+    response = create_match(
+        "match_seed_auto",
+        token,
+        is_public=True,
+        max_players=2
+    )
+
+    assert response.status_code == 200, response.text
+
+    data = response.json()
+    assert data["match_id"] == "match_seed_auto"
+    assert data["seed"] is not None
+    assert isinstance(data["seed"], int)

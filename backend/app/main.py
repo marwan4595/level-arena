@@ -114,7 +114,7 @@ def create_match(match_id, data:CreateMatchRequest):
     if active_match is not None:
         raise HTTPException(status_code=400, detail="Vous participez déjà à une partie en cours.")
     
-    match = game_server.create_match(match_id, user.user_id, data.is_public, data.max_players )
+    match = game_server.create_match(match_id, user.user_id, data.is_public, data.max_players, data.seed )
     
     if match is None:
         raise HTTPException(status_code=400, detail="Le match existe déjà.")
