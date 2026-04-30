@@ -5,6 +5,8 @@ from backend.app.models.match import Match
 import uuid
 import random
 
+from backend.app.models.monster_type import MonsterType
+
 class GameServer:
     def __init__(
         self,
@@ -135,4 +137,29 @@ class GameServer:
     
     def clear_active_match_for_all_user(self):
         self.active_match_by_user_id.clear()
-    
+        
+    def seed_demo_data(self):
+        created_maps = []
+        created_monster_types = []
+        demo_monster_types = [
+            MonsterType ( "goblin", "Goblin", 30, 5, 1.0, 50 ),
+            MonsterType ( "orc", "Orc", 60, 10, 0.8, 100 ),
+            MonsterType ( "slime", "Slime", 20, 3, 0.6, 25 )
+        ]
+        
+        if "demo_arena" not in self.maps_by_id:
+                game_map = self.create_map(GameMap("demo_arena", "Arène de démonstration", "maps/demo_arena.tmx"))
+                created_maps.append(game_map.map_info())
+        
+        for monster_type in demo_monster_types:
+            if monster_type.monster_type_id not in self.monster_type_by_id:
+                monster_type_created = self.create_monster_type(monster_type)
+                created_monster_types.append(monster_type_created.monster_type_info())
+                
+        return {
+            "created_maps": created_maps,
+            "created_monster_types": created_monster_types,
+            "maps_count": len(self.maps_by_id),
+            "monster_types_count": len(self.monster_type_by_id)
+        }
+        

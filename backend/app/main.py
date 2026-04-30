@@ -397,3 +397,8 @@ def reload_saved_match(match_id, data: GetProfilRequest):
     game_server.set_active_match_for_user(user.user_id, match_id)
     
     return match.match_info()
+
+@app.post("/seed_demo_data")
+def seed_demo_data():
+    return game_server.seed_demo_data()
+    
