@@ -774,3 +774,44 @@ def test_auto_defeat_clears_active_match_and_allows_new_match():
 
     response = create_match("match_after_auto_defeat", token, is_public=True, max_players=2)
     assert response.status_code == 200, response.text
+
+def current_user_state(token: str):
+    return client.post("/current_user_state", json={
+        "token": token
+    })
+    
+def test_current_user_state_returns_user_without_active_match():
+    reset_game_server()
+
+    assert register_user("u_state_no_match", "StateNoMatch").status_code == 200
+    token = get_token(login_user("u_state_no_match"))
+
+    response = current_user_state(token)
+    assert response.status_code == 200, response.text
+
+    data = response.json()
+    assert data["user"]["user_id"] == "u_state_no_match"
+    assert data["user"]["username"] == "StateNoMatch"
+    assert data["user"]["score"] == 0
+    assert data["has_active_match"] is False
+    assert data["active_match"] is None
+
+
+def test_current_user_state_returns_active_match():
+    reset_game_server()
+
+    assert register_user("u_state_active", "StateActive").status_code == 200
+    token = get_token(login_user("u_state_active"))
+
+    response = create_match("match_state_active", token, is_public=True, max_players=2)
+    assert response.status_code == 200, response.text
+
+    response = current_user_state(token)
+    assert response.status_code == 200, response.text
+
+    data = response.json()
+    assert data["user"]["user_id"] == "u_state_active"
+    assert data["has_active_match"] is True
+    assert data["active_match"] is not None
+    assert data["active_match"]["match_id"] == "match_state_active"
+    assert data["active_match"]["status"] == "waiting"

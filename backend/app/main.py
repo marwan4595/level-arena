@@ -67,6 +67,19 @@ def get_profil(data: GetProfilRequest):
     if user is None:
         raise HTTPException(status_code=404, detail="utilisateur introuvable")
     return user.user_info()
+
+@app.post("/current_user_state")
+def current_user_state(data: GetProfilRequest):
+    user = game_server.get_user_by_token(data.token)
+    if user is None:
+        raise HTTPException(status_code=404, detail="utilisateur introuvable")
+    match = game_server.get_active_match_for_user(user.user_id)
+    
+    return {
+        "user": user.user_info(),
+        "has_active_match": match is not None,
+        "active_match": None if match is None else match.match_info()
+    }
   
 @app.post("/save_match")
 def save_match(data: SaveMatchRequest):
