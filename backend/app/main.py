@@ -2,7 +2,7 @@ from fastapi import FastAPI, HTTPException, Depends
 from sqlalchemy.orm import Session
 
 from backend.app.db.database import get_db
-from backend.app.db.repositories import create_user_session, delete_session, get_user_by_id, create_user, get_user_by_token
+from backend.app.db.repositories import create_user_session, delete_session, get_user_by_id, create_user, get_user_by_token, get_map_by_id, list_game_maps, create_game_map
 from backend.app.core.game_server import GameServer
 from backend.app.models.User import User
 from backend.app.models.map import GameMap
@@ -34,6 +34,8 @@ def get_health():
         "status": "ok",
         "matches_count": len(game_server.matches_by_id)
         }
+    
+# AUTHENTIFICATION
     
 @app.post("/register")
 def register(data:CreateUserRequest, db:Session = Depends(get_db)):
@@ -113,6 +115,7 @@ def current_user_state(data: GetProfilRequest, db: Session = Depends(get_db)):
         "has_active_match": match is not None,
         "active_match": None if match is None else match.match_info()
     }
+##############################################################################
   
 @app.post("/save_match")
 def save_match(data: SaveMatchRequest):
@@ -247,42 +250,55 @@ def move_player(match_id, data:MovePlayerRequest):
     
     return match.match_info()
 
+# MAP
+
 @app.post("/create_map")
-def create_map(data:CreateMapRequest):
-    game_map = GameMap(data.map_id, data.name, data.tmx_path)  
-    map_created = game_server.create_map(game_map) 
-    return map_created.map_info()
+def create_map(data:CreateMapRequest, db:Session = Depends(get_db)):
+    existing_map = get_map_by_id(db, data.map_id)
+    if existing_map :
+        raise HTTPException(status_code=400, detail="La map existe déjà.")
+    
+    created_map_db = create_game_map(db, data.map_id, data.name, data.tmx_path)
+    return created_map_db.map_info()
 
 @app.get("/list_maps")
-def list_maps():
-    list_maps_info = []
-    for map in game_server.maps_by_id.values():
-        list_maps_info.append(map.map_info())
+def list_maps(db:Session = Depends(get_db)):
+    maps = list_game_maps(db)
     
-    return list_maps_info
+    return [game_map.map_info() for game_map in maps]
 
 @app.get("/get_map/{map_id}")
-def get_map(map_id):
+def get_map(map_id, db:Session = Depends(get_db)):
     
-    game_map = game_server.get_map(map_id)
+    existing_map = get_map_by_id(db, map_id)
     
-    if game_map is None:
+    if existing_map is None:
         raise HTTPException(status_code=404, detail="La map n'existe pas.")
     
-    return game_map.map_info()
+    return existing_map.map_info()
 
 @app.post("/assign_map_to_match/{match_id}/{map_id}")
-def assign_map_to_match(match_id, map_id):
+def assign_map_to_match(match_id, map_id, db:Session = Depends(get_db)):
     match = game_server.get_match(match_id)
     if(match is None):
         raise HTTPException(status_code=404, detail="le match n'esxiste pas")     
-    game_map = game_server.get_map(map_id)
-    if(game_map is None):
+    map_db = get_map_by_id(db, map_id)
+    
+    if(map_db is None):
         raise HTTPException(status_code=404, detail="la map n'existe pas")
+    
+    game_map = GameMap(
+        map_db.map_id,
+        map_db.name,
+        map_db.tmx_path
+    )
+    
     assigned_result = match.assign_map(game_map)
     if not assigned_result:
         raise HTTPException(status_code=400, detail="impossible d'assigner la map au match ")
     return match.match_info()
+
+############################################################################
 
 @app.post("/end_match/{match_id}")
 def end_match(match_id):

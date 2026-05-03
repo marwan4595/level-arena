@@ -34,6 +34,20 @@ class GameMapDb(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     updated_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     
+    def map_info(self):
+        return {
+            "map_id": self.map_id,
+            "name": self.name,
+            "tmx_path": self.tmx_path,
+            "creator_user_id": self.creator_user_id,
+            "is_public": self.is_public,
+            "width": self.width,
+            "height": self.height,
+            "map_data": self.map_data,
+            "created_at": self.created_at,
+            "updated_at": self.updated_at
+        }
+    
 class MonsterTypeDb(Base):
     __tablename__ = "monster_types"
     
