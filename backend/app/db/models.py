@@ -25,11 +25,11 @@ class GameMapDb(Base):
     
     map_id: Mapped[str] = mapped_column(String, primary_key=True)
     name: Mapped[str] = mapped_column(String, nullable=False)
-    tmx_path: Mapped[str] = mapped_column(String, nullable=True)
-    creator_user_id: Mapped[str | None] = mapped_column(String, ForeignKey("users.user_id"), nullable=False)
+    tmx_path: Mapped[str | None] = mapped_column(String, nullable=True)
+    creator_user_id: Mapped[str | None] = mapped_column(String, ForeignKey("users.user_id"), nullable=True)
     is_public: Mapped[bool] = mapped_column(Boolean, default=True)
-    width: Mapped[int] = mapped_column(Integer, nullable=True)
-    height: Mapped[int] = mapped_column(Integer, nullable=True)
+    width: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    height: Mapped[int | None] = mapped_column(Integer, nullable=True)
     map_data: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     updated_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
@@ -62,3 +62,36 @@ class MatchDb(Base):
     saved_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     score_committed: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    
+class MatchPlayerDb(Base):
+    __tablename__ = "match_players"
+    
+    match_id: Mapped[str] = mapped_column(String, ForeignKey("matches.match_id"), primary_key=True, nullable=False)
+    player_id: Mapped[str] = mapped_column(String, ForeignKey("users.user_id"), primary_key=True, nullable=False)
+    x: Mapped[int] = mapped_column(Integer, default=0)
+    y: Mapped[int] = mapped_column(Integer, default=0)
+    hp: Mapped[int] = mapped_column(Integer, default=100)
+    score: Mapped[int] = mapped_column(Integer, default=0)
+    is_alive: Mapped[bool] = mapped_column(Boolean, default=True)
+    joined_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    
+class MonsterInstanceDb(Base):
+    __tablename__ = "monster_instances"
+    
+    monster_instance_id: Mapped[str] = mapped_column(String, primary_key=True)
+    match_id: Mapped[str] = mapped_column(String, ForeignKey("matches.match_id"), nullable=False)
+    monster_type_id: Mapped[str] = mapped_column(String, ForeignKey("monster_types.monster_type_id"), nullable=False)
+    x: Mapped[int] = mapped_column(Integer, nullable=False)
+    y: Mapped[int] = mapped_column(Integer, nullable=False)
+    current_hp: Mapped[int] = mapped_column(Integer, nullable=False)
+    current_state: Mapped[str] = mapped_column(String, nullable=False)
+    
+class ChatMessageDb(Base):
+    __tablename__ = "chat_messages"
+    
+    message_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    match_id: Mapped[str] = mapped_column(String, ForeignKey("matches.match_id"), nullable=False)
+    user_id: Mapped[str] = mapped_column(String, ForeignKey("users.user_id"), nullable=False)
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    
