@@ -1,14 +1,41 @@
 from fastapi.testclient import TestClient
 from backend.app.main import app, game_server
+from backend.app.db.database import SessionLocal
+from backend.app.db.models import (
+    ChatMessageDb,
+    MonsterInstanceDb,
+    MatchPlayerDb,
+    MatchDb,
+    GameMapDb,
+    MonsterTypeDb,
+    UserSessionDb,
+    UserDb,
+)
 
 client = TestClient(app)
 
+def reset_database():
+    db = SessionLocal()
+    try:
+        db.query(ChatMessageDb).delete()
+        db.query(MonsterInstanceDb).delete()
+        db.query(MatchPlayerDb).delete()
+        db.query(MatchDb).delete()
+        db.query(GameMapDb).delete()
+        db.query(MonsterTypeDb).delete()
+        db.query(UserSessionDb).delete()
+        db.query(UserDb).delete()
+        db.commit()
+    finally:
+        db.close()
 
 def reset_game_server():
     """
     Remet le serveur à zéro entre les tests.
     Tolère plusieurs noms d'attributs si ton code a un peu évolué.
     """
+    reset_database()
+    
     dict_attrs = [
         "matches_by_id",
         "maps_by_id",
