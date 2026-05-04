@@ -57,6 +57,18 @@ class MonsterTypeDb(Base):
     base_damage: Mapped[int] = mapped_column(Integer, nullable=False)
     speed: Mapped[float] = mapped_column(Float, nullable=False)
     score_value: Mapped[int] = mapped_column(Integer, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    
+    def monster_type_info(self):
+        return {
+            "monster_type_id": self.monster_type_id,
+            "name": self.name,
+            "base_hp": self.base_hp,
+            "base_damage": self.base_damage,
+            "speed": self.speed,
+            "score_value": self.score_value,
+            "created_at": self.created_at
+        }
     
 class MatchDb(Base):
     __tablename__ = "matches"

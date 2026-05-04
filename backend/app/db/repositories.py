@@ -1,4 +1,4 @@
-from backend.app.db.models import UserDb, UserSessionDb, GameMapDb
+from backend.app.db.models import UserDb, UserSessionDb, GameMapDb, MonsterTypeDb
 
 #AUTH
 def get_user_by_id(db, user_id):
@@ -43,6 +43,7 @@ def get_user_by_token(db, token):
     if user_session is None:
         return None
     return get_user_by_id(db, user_session.user_id)
+########################################################################
 
 #MAP
 
@@ -79,4 +80,38 @@ def create_game_map(
     db.refresh(game_map)
     
     return game_map
-     
+##########################################################################
+
+# MONSTER_TYPE
+
+def get_monster_type_by_id(db, monster_type_id):
+    return db.get(MonsterTypeDb, monster_type_id)
+
+def list_monster_type_dbs(db):
+    return db.query(MonsterTypeDb).all()
+
+def create_monster_type_db(
+    db,
+    monster_type_id,
+    name,
+    base_hp,
+    base_damage,
+    speed,
+    score_value
+):
+    monster_type = MonsterTypeDb(
+        monster_type_id=monster_type_id,
+        name=name,
+        base_hp=base_hp,
+        base_damage=base_damage,
+        speed=speed,
+        score_value=score_value
+    )
+    
+    db.add(monster_type)
+    db.commit()
+    db.refresh(monster_type)
+    
+    return monster_type   
+
+#############################################################################  

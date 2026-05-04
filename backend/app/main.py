@@ -2,7 +2,7 @@ from fastapi import FastAPI, HTTPException, Depends
 from sqlalchemy.orm import Session
 
 from backend.app.db.database import get_db
-from backend.app.db.repositories import create_user_session, delete_session, get_user_by_id, create_user, get_user_by_token, get_map_by_id, list_game_maps, create_game_map
+from backend.app.db.repositories import create_user_session, delete_session, get_user_by_id, create_user, get_user_by_token, get_map_by_id, list_game_maps, create_game_map, get_monster_type_by_id, list_monster_type_dbs, create_monster_type_db
 from backend.app.core.game_server import GameServer
 from backend.app.models.User import User
 from backend.app.models.map import GameMap
@@ -316,9 +316,15 @@ def end_match(match_id):
     
     return match.match_info()
 
+# MONSTER_TYPE
 @app.post("/create_monster_type")
-def create_monster_type(data:CreateMonsterTypeRequest):
-    monster_type = MonsterType(
+def create_monster_type(data:CreateMonsterTypeRequest, db:Session = Depends(get_db)):
+    existing_monster_type = get_monster_type_by_id(db, data.monster_type_id)
+    if existing_monster_type is not None :
+        raise HTTPException(status_code=400, detail="Ce type de monstre existe déjà.")
+    
+    monster_type = create_monster_type_db(
+        db,
         data.monster_type_id,
         data.name,
         data.base_hp,
@@ -326,8 +332,16 @@ def create_monster_type(data:CreateMonsterTypeRequest):
         data.speed,
         data.score_value
     )
-    created_monster_type = game_server.create_monster_type(monster_type)
-    return created_monster_type.monster_type_info()
+    
+    return monster_type.monster_type_info()
+
+@app.get("/list_monster_types")
+def list_monster_types(db:Session = Depends(get_db)):
+    monster_types = list_monster_type_dbs(db)
+    
+    return [monster_type.monster_type_info() for monster_type in monster_types]
+
+##################################################################################
 
 @app.post("/spawn_monster_in_match/{match_id}/{monster_type_id}")
 def spawn_monster_in_match(data:SpawnMonsterInstanceRequest, match_id, monster_type_id):
@@ -448,15 +462,51 @@ def reload_saved_match(match_id, data: GetProfilRequest):
     return match.match_info()
 
 @app.post("/seed_demo_data")
-def seed_demo_data():
-    return game_server.seed_demo_data()
-
-@app.get("/list_monster_types")
-def list_monster_types():
-    list_monster_type_info = []
+def seed_demo_data(db:Session = Depends(get_db)):
+    created_maps = []
+    created_monster_types = []
     
-    for monster_type in game_server.monster_type_by_id.values():
-        list_monster_type_info.append(monster_type.monster_type_info())
+    existing_map_demo = get_map_by_id(db, "demo_arena")
+    if existing_map_demo is None :
+        existing_map = create_game_map(
+            db,
+            "demo_arena",
+            "Arène de démonstration",
+            "maps/demo_arena.tmx"
+        )
+        created_maps.append(existing_map.map_info())
+    
+    demo_monster_types = {
+        "goblin": ("Goblin", 30, 5, 1.0, 50),
+        "orc": ("Orc", 60, 10, 0.8, 100),
+        "slime": ("Slime", 20, 3, 0.6, 25),
+    }
+
+    for monster_type_id, monster_data in demo_monster_types.items():
+        existing_monster_type = get_monster_type_by_id(db, monster_type_id)
+
+        if existing_monster_type is None:
+            name, base_hp, base_damage, speed, score_value = monster_data
+
+            created_monster_type = create_monster_type_db(
+                db,
+                monster_type_id,
+                name,
+                base_hp,
+                base_damage,
+                speed,
+                score_value
+            )
+
+            created_monster_types.append(created_monster_type.monster_type_info())
         
-    return list_monster_type_info
+    return {
+        "created_maps": created_maps,
+        "created_monster_types": created_monster_types,
+        "maps_count": len(list_game_maps(db)),
+        "monster_types_count": len(list_monster_type_dbs(db))
+    }
+    
+
+
     
