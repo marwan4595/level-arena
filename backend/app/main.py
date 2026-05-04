@@ -344,14 +344,23 @@ def list_monster_types(db:Session = Depends(get_db)):
 ##################################################################################
 
 @app.post("/spawn_monster_in_match/{match_id}/{monster_type_id}")
-def spawn_monster_in_match(data:SpawnMonsterInstanceRequest, match_id, monster_type_id):
+def spawn_monster_in_match(data:SpawnMonsterInstanceRequest, match_id, monster_type_id, db:Session = Depends(get_db)):
     match = game_server.get_match(match_id)
     if match is None:
         raise HTTPException(status_code=404, detail="le match n'existe pas")
     
-    monster_type = game_server.get_monster_type(monster_type_id)
-    if monster_type is None:
+    monster_type_db = get_monster_type_by_id(db, monster_type_id)
+    if monster_type_db is None:
         raise HTTPException(status_code=404, detail="le type de monstre n'existe pas")
+    
+    monster_type = MonsterType(
+        monster_type_id=monster_type_db.monster_type_id,
+        name=monster_type_db.name,
+        base_hp=monster_type_db.base_hp,
+        base_damage=monster_type_db.base_damage,
+        speed=monster_type_db.speed,
+        score_value=monster_type_db.score_value
+    )
     
     monster_instance = MonsterInstance(
         data.monster_instance_id,
