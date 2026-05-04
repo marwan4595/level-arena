@@ -101,6 +101,7 @@ class MatchPlayerDb(Base):
     is_alive: Mapped[bool] = mapped_column(Boolean, default=True)
     joined_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     
+    
 class MonsterInstanceDb(Base):
     __tablename__ = "monster_instances"
     
