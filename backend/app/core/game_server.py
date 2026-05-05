@@ -162,4 +162,11 @@ class GameServer:
             "maps_count": len(self.maps_by_id),
             "monster_types_count": len(self.monster_type_by_id)
         }
+    
+    def load_match(self, match):
+        if match.match_id in self.matches_by_id:
+            return None
+
+        self.matches_by_id[match.match_id] = match
+        return match
         
