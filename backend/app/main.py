@@ -2,7 +2,7 @@ from fastapi import FastAPI, HTTPException, Depends
 from sqlalchemy.orm import Session
 
 from backend.app.db.database import get_db
-from backend.app.db.repositories import update_match_end_state, update_match_start_state, create_user_session, delete_session, get_match_db_by_id, get_match_player_db, get_user_by_id, create_user, get_user_by_token, get_map_by_id, list_game_maps, create_game_map, get_monster_type_by_id, list_monster_type_dbs, create_monster_type_db, create_match_db, create_match_player_db, update_match_map_id, update_user_score
+from backend.app.db.repositories import create_monster_instance_db, get_monster_instance_db_by_id, update_match_end_state, update_match_start_state, create_user_session, delete_session, get_match_db_by_id, get_match_player_db, get_user_by_id, create_user, get_user_by_token, get_map_by_id, list_game_maps, create_game_map, get_monster_type_by_id, list_monster_type_dbs, create_monster_type_db, create_match_db, create_match_player_db, update_match_map_id, update_user_score
 from backend.app.core.game_server import GameServer
 from backend.app.models.User import User
 from backend.app.models.map import GameMap
@@ -522,6 +522,10 @@ def spawn_monster_in_match(data:SpawnMonsterInstanceRequest, match_id, monster_t
         score_value=monster_type_db.score_value
     )
     
+    existing_monster_instance = get_monster_instance_db_by_id(db, data.monster_instance_id)
+    if existing_monster_instance is not None:
+        raise HTTPException(status_code=400, detail="cette instance de monstre existe déjà")
+    
     monster_instance = MonsterInstance(
         data.monster_instance_id,
         monster_type,
@@ -532,6 +536,20 @@ def spawn_monster_in_match(data:SpawnMonsterInstanceRequest, match_id, monster_t
     result = match.add_monster_instance(monster_instance)
     if not result:
         raise HTTPException(status_code=400, detail="l'instance du monstre n'a pas pu être créée")
+    
+    monster_instance_db = create_monster_instance_db(
+        db,
+        monster_instance_id=monster_instance.monster_instance_id,
+        match_id=match.match_id,
+        monster_type_id=monster_instance.monster_type.monster_type_id,
+        x=monster_instance.x,
+        y=monster_instance.y,
+        current_hp=monster_instance.current_hp,
+        current_state=monster_instance.current_state.value
+    )
+    if monster_instance_db is None:
+        raise HTTPException(status_code=400, detail="l'instance du monstre n'a pas pu être créée en db")
+    
     return match.match_info()
 
 @app.post("/seed_demo_data")

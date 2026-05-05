@@ -1,5 +1,5 @@
 from backend.app.config import DEFAULT_PLAYERS_HP, DEFAULT_SPAWN_X, DEFAULT_SPAWN_Y, MAX_PLAYERS_PER_MATCH
-from backend.app.db.models import UserDb, UserSessionDb, GameMapDb, MonsterTypeDb, MatchDb, MatchPlayerDb
+from backend.app.db.models import UserDb, UserSessionDb, GameMapDb, MonsterTypeDb, MatchDb, MatchPlayerDb, MonsterInstanceDb
 
 #AUTH
 def get_user_by_id(db, user_id):
@@ -247,4 +247,37 @@ def update_user_score(db, user_id, score):
     db.refresh(user_db)
     
     return user_db
+
+# MONSTER_INSTANCE
     
+def get_monster_instance_db_by_id(db, monster_instance_id):
+    return db.get(MonsterInstanceDb, monster_instance_id)
+
+def create_monster_instance_db(
+    db,
+    monster_instance_id,
+    match_id,
+    monster_type_id,
+    x,
+    y,
+    current_hp,
+    current_state,
+):
+    monster_instance = MonsterInstanceDb(
+        db,
+        monster_instance_id=monster_instance_id,
+        match_id=match_id,
+        monster_type_id=monster_type_id,
+        x=x,
+        y=y,
+        current_hp=current_hp,
+        current_state=current_state,
+    )
+    
+    db.add(monster_instance)
+    db.commit()
+    db.refresh(monster_instance)
+    
+    return monster_instance
+
+##############################################################################
