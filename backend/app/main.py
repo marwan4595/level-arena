@@ -177,7 +177,7 @@ def waiting_room_matches():
     return matches_free  
         
 @app.get("/get_match_info/{match_id}")
-def get_match_info(match_id):
+def get_match_info(match_id, db:Session = Depends(get_db)):
     match = game_server.get_match(match_id)
     
     if match is None:
@@ -571,7 +571,7 @@ def save_match(data: SaveMatchRequest, db:Session = Depends(get_db)):
 
 @app.post("/list_saved_matches")
 def list_saved_matches(data: GetProfilRequest, db:Session = Depends(get_db)):
-    user_db = get_user_by_token(data.token)
+    user_db = get_user_by_token(db, data.token)
     if user_db is None:
         raise HTTPException(status_code=404, detail="L'utilisateur n'existe pas.")
     

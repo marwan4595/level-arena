@@ -13,6 +13,13 @@ class UserDb(Base):
     score: Mapped[int] = mapped_column(Integer, default=0)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     
+    def user_info(self):
+        return {
+            "user_id": self.user_id,
+            "username": self.username,
+            "score": self.score
+        }
+    
 class UserSessionDb(Base):
     __tablename__ = "user_sessions"
     
@@ -90,22 +97,22 @@ class MatchDb(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     
     def saved_match_info(self):
-    return {
-        "match_id": self.match_id,
-        "owner_user_id": self.owner_user_id,
-        "map_id": self.map_id,
-        "is_public": self.is_public,
-        "max_players": self.max_players,
-        "status": self.status,
-        "seed": self.seed,
-        "started": self.started,
-        "started_at": None if self.started_at is None else self.started_at.strftime("%Y-%m-%d %H:%M:%S"),
-        "ended_at": None if self.ended_at is None else self.ended_at.strftime("%Y-%m-%d %H:%M:%S"),
-        "end_reason": self.end_reason,
-        "is_saved": self.is_saved,
-        "saved_at": None if self.saved_at is None else self.saved_at.strftime("%Y-%m-%d %H:%M:%S"),
-        "score_committed": self.score_committed,
-    }
+        return {
+            "match_id": self.match_id,
+            "owner_user_id": self.owner_user_id,
+            "map_id": self.map_id,
+            "is_public": self.is_public,
+            "max_players": self.max_players,
+            "status": self.status,
+            "seed": self.seed,
+            "started": self.started,
+            "started_at": None if self.started_at is None else self.started_at.strftime("%Y-%m-%d %H:%M:%S"),
+            "ended_at": None if self.ended_at is None else self.ended_at.strftime("%Y-%m-%d %H:%M:%S"),
+            "end_reason": self.end_reason,
+            "is_saved": self.is_saved,
+            "saved_at": None if self.saved_at is None else self.saved_at.strftime("%Y-%m-%d %H:%M:%S"),
+            "score_committed": self.score_committed,
+        }
     
 class MatchPlayerDb(Base):
     __tablename__ = "match_players"

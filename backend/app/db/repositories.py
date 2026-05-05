@@ -264,7 +264,6 @@ def create_monster_instance_db(
     current_state,
 ):
     monster_instance = MonsterInstanceDb(
-        db,
         monster_instance_id=monster_instance_id,
         match_id=match_id,
         monster_type_id=monster_type_id,
