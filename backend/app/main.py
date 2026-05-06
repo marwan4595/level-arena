@@ -501,7 +501,7 @@ def update_monsters(match_id, db:Session = Depends(get_db)):
     if match is None:
         raise HTTPException(status_code=404, detail="le match n'existe pas")
     
-    updated_monsters = match.update_monster()
+    updated_monsters = match.update_monsters()
     if not updated_monsters:
         raise HTTPException(status_code=400, detail="les monstres n'ont pas pu être mis à jour")
     
@@ -515,17 +515,16 @@ def update_monsters(match_id, db:Session = Depends(get_db)):
             match.end_reason,
             match.score_committed
         )
+        if updated_match_db is None:
+            raise HTTPException(status_code=404, detail="le match n'existe pas en base")
     
-    if updated_match_db is None:
-        raise HTTPException(status_code=404, detail="le match n'existe pas en base")
+        for player in match.players_by_id.values():
+            updated_user_db = update_user_score(db, player.player_id, player.user.score)
+            if updated_user_db is None:
+                raise HTTPException(status_code=404, detail="l'utilisateur n'existe pas en base")
     
-    for player in match.players_by_id.values():
-        updated_user_db = update_user_score(db, player.player_id, player.user.score)
-        if updated_user_db is None:
-            raise HTTPException(status_code=404, detail="l'utilisateur n'existe pas en base")
+        clear_active_match_for_players(match)
     
-    
-    clear_active_match_for_players(match)
         
     return match.match_info()
         

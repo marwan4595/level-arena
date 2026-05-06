@@ -1,6 +1,8 @@
 from backend.app.config import DEFAULT_PLAYER_DAMAGE, MAX_PLAYERS_PER_MATCH
 from datetime import datetime
 
+from backend.app.models.monster_state import MonsterState
+
 class Match:
     def __init__(
         self,
@@ -381,16 +383,19 @@ class Match:
                 continue
         
             target = self.get_nearest_alive_player(monster)
-        
+            monster.current_state = MonsterState.IDLE
             if target is None:
                 self.update_match_state()
+                
                 return True
         
             if self.is_adjacent(monster, target):
+                monster.current_state = MonsterState.ATTACKING
                 self.damage_player(monster.monster_instance_id, target.player_id)
                 if self.status == "ended":
                     return True
             else:
+                monster.current_state = MonsterState.CHASING
                 self.try_move_monster_towards_player(monster, target)
 
         self.update_match_state()
