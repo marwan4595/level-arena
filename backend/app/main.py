@@ -9,6 +9,7 @@ from backend.app.models.map import GameMap
 from backend.app.models.MatchPlayer import MatchPlayer
 from backend.app.models.match import Match
 from backend.app.models.monster_instance import MonsterInstance
+from backend.app.models.monster_state import MonsterState
 from backend.app.models.monster_type import MonsterType
 from backend.app.schemas.map_requests import CreateMapRequest
 from backend.app.schemas.match_requests import CreateMatchRequest, SaveMatchRequest
@@ -28,6 +29,26 @@ game_server = GameServer()
 def clear_active_match_for_players(match):
     for player in match.players_by_id.values():
         game_server.clear_active_match_for_user(player.player_id)
+        
+def sync_ended_match_to_db(db, match):
+    updated_match_db = update_match_end_state(
+            db,
+            match.match_id,
+            match.status,
+            match.started,
+            match.ended_at,
+            match.end_reason,
+            match.score_committed
+        )
+    if updated_match_db is None:
+        raise HTTPException(status_code=404, detail="le match n'existe pas en base")
+    
+    for player in match.players_by_id.values():
+        updated_user_db = update_user_score(db, player.player_id, player.user.score)
+        if updated_user_db is None:
+            raise HTTPException(status_code=404, detail="l'utilisateur n'existe pas en base")
+    
+    clear_active_match_for_players(match)
 
 @app.get("/health")
 def get_health():
@@ -215,26 +236,7 @@ def end_match(match_id, db:Session = Depends(get_db)):
     if not game_ended:
         raise HTTPException(status_code=400, detail="Le match n'a pas pu se terminer.")
     
-    updated_match_db = update_match_end_state(
-        db,
-        match_id,
-        match.status,
-        match.started,
-        match.ended_at,
-        match.end_reason,
-        match.score_committed
-        )
-    
-    if updated_match_db is None:
-        raise HTTPException(status_code=404, detail="le match n'existe pas en base")
-    
-    for player in match.players_by_id.values():
-        updated_user_db = update_user_score(db, player.player_id, player.user.score)
-        if updated_user_db is None:
-            raise HTTPException(status_code=404, detail="l'utilisateur n'existe pas en base")
-    
-    
-    clear_active_match_for_players(match)
+    sync_ended_match_to_db(db, match)
     
     return match.match_info()
 
@@ -285,7 +287,7 @@ def add_player_to_match(match_id, data:AddPlayerToMatchRequest, db:Session = Dep
         } 
 
 @app.post("/damage_player/{match_id}")
-def damage_player(match_id, data:DamagePlayerRequest):
+def damage_player(match_id, data:DamagePlayerRequest, db:Session = Depends(get_db)):
     match = game_server.get_match(match_id)
     if match is None:
         raise HTTPException(status_code=404, detail="le match n'existe pas")
@@ -295,7 +297,7 @@ def damage_player(match_id, data:DamagePlayerRequest):
         raise HTTPException(status_code=400, detail="le joueur n'a pas subi d'attaque")
     
     if match.status == "ended":
-        clear_active_match_for_players(match)
+        sync_ended_match_to_db(db, match)
     
     return match.match_info()
 
@@ -491,7 +493,7 @@ def damage_monster(data:DamageMonsterRequest, match_id, db:Session = Depends(get
         raise HTTPException(status_code=400, detail="le monstre n'a pas subi d'attaque")
     
     if match.status == "ended":
-        clear_active_match_for_players(match)
+        sync_ended_match_to_db(db, match)
     
     return match.match_info()
 
@@ -506,26 +508,8 @@ def update_monsters(match_id, db:Session = Depends(get_db)):
         raise HTTPException(status_code=400, detail="les monstres n'ont pas pu être mis à jour")
     
     if match.status == "ended":
-        updated_match_db = update_match_end_state(
-            db,
-            match_id,
-            match.status,
-            match.started,
-            match.ended_at,
-            match.end_reason,
-            match.score_committed
-        )
-        if updated_match_db is None:
-            raise HTTPException(status_code=404, detail="le match n'existe pas en base")
+        sync_ended_match_to_db(db, match)
     
-        for player in match.players_by_id.values():
-            updated_user_db = update_user_score(db, player.player_id, player.user.score)
-            if updated_user_db is None:
-                raise HTTPException(status_code=404, detail="l'utilisateur n'existe pas en base")
-    
-        clear_active_match_for_players(match)
-    
-        
     return match.match_info()
         
 
@@ -692,7 +676,7 @@ def reload_saved_match(match_id: str, data: GetProfilRequest, db: Session = Depe
             monster_type,
             monster_db.x,
             monster_db.y,
-            monster_db.current_state
+            MonsterState(monster_db.current_state)
         )
 
         monster_instance.current_hp = monster_db.current_hp

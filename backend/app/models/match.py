@@ -292,7 +292,6 @@ class Match:
         self.started = False
         self.status = "waiting"
         self.is_saved = False
-        self.saved_at = None
         self.end_reason = None
         self.ended_at = None
     
