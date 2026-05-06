@@ -293,3 +293,107 @@ class Match:
         self.saved_at = None
         self.end_reason = None
         self.ended_at = None
+    
+    def get_distance_between(self, monster, player):
+        return abs(monster.x - player.x) + abs(monster.y - player.y)
+    
+    def get_nearest_alive_player(self, monster):
+        nearest_player = None
+        nearest_distance = None
+        
+        for player in self.players_by_id.values():
+            if player.is_dead():
+                continue
+            
+            distance = self.get_distance_between(monster, player)
+            
+            if nearest_player is None or distance < nearest_distance:
+                nearest_player = player
+                nearest_distance = distance
+        
+        return nearest_player
+    
+    def is_adjacent(self, monster, player):
+        return self.get_distance_between(monster, player) == 1
+    
+    def get_monster_move_candidates(self, monster, target_player):
+        candidates = []
+
+        dx = target_player.x - monster.x
+        dy = target_player.y - monster.y
+
+        horizontal_position = None
+        vertical_position = None
+
+        if dx < 0:
+            horizontal_position = (monster.x - 1, monster.y)
+        elif dx > 0:
+            horizontal_position = (monster.x + 1, monster.y)
+
+        if dy < 0:
+            vertical_position = (monster.x, monster.y - 1)
+        elif dy > 0:
+            vertical_position = (monster.x, monster.y + 1)
+
+        if abs(dx) >= abs(dy):
+            if horizontal_position is not None:
+                candidates.append(horizontal_position)
+            if vertical_position is not None:
+                candidates.append(vertical_position)
+        else:
+            if vertical_position is not None:
+                candidates.append(vertical_position)
+            if horizontal_position is not None:
+                candidates.append(horizontal_position)
+
+        available_positions = []
+
+        for pos_x, pos_y in candidates:
+            if not self.game_map.is_position_valid(pos_x, pos_y):
+                continue
+
+            if not self.is_position_free(pos_x, pos_y):
+                continue
+
+            available_positions.append((pos_x, pos_y))
+
+        return available_positions
+    
+    def try_move_monster_towards_player(self, monster, target_player):
+        positions = self.get_monster_move_candidates(monster, target_player)
+        
+        if not positions:
+            return False
+        
+        next_x, next_y = positions[0]
+        monster.move_to(next_x, next_y)
+        return True
+    
+    def update_monsters(self):
+        if not self.started:
+            return False
+        
+        if self.game_map is None:
+            return False
+        
+        for monster in self.monster_instances_by_id.values():
+            if monster.is_dead():
+                continue
+        
+            target = self.get_nearest_alive_player(monster)
+        
+            if target is None:
+                self.update_match_state()
+                return True
+        
+            if self.is_adjacent(monster, target):
+                self.damage_player(monster.monster_instance_id, target.player_id)
+                if self.status == "ended":
+                    return True
+            else:
+                self.try_move_monster_towards_player(monster, target)
+
+        self.update_match_state()
+        return True
+        
+    

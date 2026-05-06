@@ -300,17 +300,17 @@ def damage_player(match_id, data:DamagePlayerRequest):
     return match.match_info()
 
 @app.post("/move_player/{match_id}")
-def move_player(match_id, data:MovePlayerRequest):
+def move_player(match_id, data:MovePlayerRequest, db:Session = Depends(get_db)):
     match = game_server.get_match(match_id)
     
     if match is None:
         raise HTTPException(status_code=404, detail="le match n'existe pas")
     
-    user = game_server.get_user_by_token(data.token)
-    if user is None:
+    user_db = get_user_by_token(db, data.token)
+    if user_db is None:
         raise HTTPException(status_code=404, detail="L'utilisateur n'existe pas.")
     
-    player_id = user.user_id
+    player_id = user_db.user_id
     
     result = match.move_player(player_id, data.direction)
     
@@ -320,25 +320,25 @@ def move_player(match_id, data:MovePlayerRequest):
     return match.match_info()
 
 @app.post("/quit_match/{match_id}")
-def quit_match(match_id, data:PlayerQuitMatchRequest):
-    user = game_server.get_user_by_token(data.token)
-    if user is None:
+def quit_match(match_id, data:PlayerQuitMatchRequest, db:Session = Depends(get_db)):
+    user_db = get_user_by_token(db, data.token)
+    if user_db is None:
         raise HTTPException(status_code=404, detail="L'utilisateur n'existe pas.")
     
     match = game_server.get_match(match_id)
     if match is None:
         raise HTTPException(status_code=404, detail="le match n'existe pas")
     
-    if game_server.get_active_match_for_user(user.user_id) is None:
+    if game_server.get_active_match_for_user(user_db.user_id) is None:
         raise HTTPException(status_code=400, detail="Le player ne fait pas partie de ce match")
     
-    player_removed = match.remove_player_in_match(user.user_id)
+    player_removed = match.remove_player_in_match(user_db.user_id)
     if not player_removed:
         raise HTTPException(status_code=400, detail="Le player n'a pas pu quitter le match")
     
-    game_server.clear_active_match_for_user(user.user_id)
+    game_server.clear_active_match_for_user(user_db.user_id)
     
-    return {"player_removed ": user.user_id }
+    return {"player_removed ": user_db.user_id }
 
 #########################################################################################
 
@@ -480,11 +480,11 @@ def damage_monster(data:DamageMonsterRequest, match_id, db:Session = Depends(get
     if match is None:
         raise HTTPException(status_code=404, detail="le match n'existe pas")
     
-    user = game_server.get_user_by_token(data.token)
-    if user is None:
+    user_db = get_user_by_token(db, data.token)
+    if user_db is None:
         raise HTTPException(status_code=404, detail="L'utilisateur n'existe pas.")
     
-    player_id = user.user_id
+    player_id = user_db.user_id
     
     monster_damage = match.damage_monster(player_id, data.monster_instance_id)
     if not monster_damage:

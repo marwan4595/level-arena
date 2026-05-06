@@ -42,4 +42,8 @@ class MonsterInstance:
             self.current_state = MonsterState.DEAD
         return True
     
+    def move_to(self, x, y):
+        self.x = x
+        self.y = y
+    
     

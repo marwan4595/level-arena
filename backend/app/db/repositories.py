@@ -338,10 +338,10 @@ def update_match_player_state(
     if not match_player_db:
         return None
     
-    match_player_db.x = x,
-    match_player_db.y = y,
-    match_player_db.hp = hp,
-    match_player_db.score = score,
+    match_player_db.x = x
+    match_player_db.y = y
+    match_player_db.hp = hp
+    match_player_db.score = score
     match_player_db.is_alive = is_alive
     
     db.commit()
