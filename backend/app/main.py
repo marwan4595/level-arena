@@ -495,6 +495,41 @@ def damage_monster(data:DamageMonsterRequest, match_id, db:Session = Depends(get
     
     return match.match_info()
 
+@app.post("/update_monsters/{match_id}")
+def update_monsters(match_id, db:Session = Depends(get_db)):
+    match = game_server.get_match(match_id)
+    if match is None:
+        raise HTTPException(status_code=404, detail="le match n'existe pas")
+    
+    updated_monsters = match.update_monster()
+    if not updated_monsters:
+        raise HTTPException(status_code=400, detail="les monstres n'ont pas pu être mis à jour")
+    
+    if match.status == "ended":
+        updated_match_db = update_match_end_state(
+            db,
+            match_id,
+            match.status,
+            match.started,
+            match.ended_at,
+            match.end_reason,
+            match.score_committed
+        )
+    
+    if updated_match_db is None:
+        raise HTTPException(status_code=404, detail="le match n'existe pas en base")
+    
+    for player in match.players_by_id.values():
+        updated_user_db = update_user_score(db, player.player_id, player.user.score)
+        if updated_user_db is None:
+            raise HTTPException(status_code=404, detail="l'utilisateur n'existe pas en base")
+    
+    
+    clear_active_match_for_players(match)
+        
+    return match.match_info()
+        
+
 ############################################################################################################
 
 # SAVE
