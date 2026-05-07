@@ -340,10 +340,7 @@ def quit_match(match_id: str, data: PlayerQuitMatchRequest, db: Session = Depend
         if not save:
             raise HTTPException(status_code=400, detail="le match n'a pas pu être sauvegardé")
 
-        saved_in_db = save_match_snapshot_to_db(db, match)
-        if not saved_in_db:
-            raise HTTPException(status_code=400, detail="le match n'a pas pu être sauvegardé en DB")
-
+        save_match_snapshot_to_db(db, match)
         clear_active_match_for_players(match)
 
         return {

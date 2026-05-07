@@ -1,0 +1,57 @@
+import requests
+
+from frontend.config import API_BASE_URL
+
+class ApiClientError(Exception):
+    pass
+
+class ApiClient:
+    def __init__(self, base_url=API_BASE_URL):
+        self.base_url = base_url
+    
+    def get(self, path):
+        try:
+            response = requests.get(f"{self.base_url}{path}")
+            return self._handle_response(response)
+        except requests.RequestException as error:
+            raise ApiClientError("Impossible de contacter le serveur.") from error
+    
+    def post(self, path, data=None):
+        try:
+            response = requests.post(f"{self.base_url}{path}", json=data)
+            return self._handle_response(response)
+        except requests.RequestException as error:
+            raise ApiClientError("Impossible de contacter le serveur.") from error
+        
+    def _handle_response(self, response):
+        if response.status_code < 400:
+            return response.json()
+        
+        try:
+            error_data = response.json()
+            detail = error_data.get("detail", "Erreur inconnue.")
+        except ValueError:
+            detail = "Erreur inconnue du serveur."
+            
+        raise ApiClientError(detail)
+    
+    def register(self, user_id, username):
+        return self.post("/register", {
+            "user_id": user_id,
+            "username": username
+        })
+    
+    def login(self, user_id):
+        return self.post("/login", {
+            "user_id": user_id
+        })
+        
+    def logout(self, token):
+        return self.post("/logout", {
+            "token": token
+        })
+        
+    def current_user_state(self, token):
+        return self.post("/current_user_state", {
+            "token": token
+        })
