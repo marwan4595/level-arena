@@ -11,7 +11,7 @@ class ScreenManager:
         if self.current_view is not None:
             self.current_view.handle_event(event)
     
-    #sert à mettre à jour la logique de l'ecran actuel (dit represente le temps ecoulé depuis la derniere frame)    
+    #sert à mettre à jour la logique de l'ecran actuel (dt represente le temps ecoulé depuis la derniere frame)    
     def update(self, dt):
         if self.current_view is not None:
             self.current_view.update(dt)
