@@ -5,6 +5,8 @@ from frontend.app.screen_manager import ScreenManager
 from frontend.services.api_client import ApiClient
 from frontend.models.client_session import ClientSession
 
+from frontend.views.login_view import LoginView
+
 class GameApp:
     def __init__(self):
         pygame.init() # démarre les modules Pygame (fenetre, event, clavier, souris, affichage, ...)
@@ -15,6 +17,7 @@ class GameApp:
         self.running = True #garde l'application ouverte
 
         self.screen_manager = ScreenManager() # gere la view actuel
+        self.screen_manager.set_view(LoginView(self))
         self.api_client = ApiClient() # pour appler le backend FastApi
         self.session = ClientSession() # garde le token, l'utilisateur connecté et le match actif côté client
         
