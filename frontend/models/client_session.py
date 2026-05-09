@@ -1,5 +1,5 @@
 class ClientSession:
-    def __init(self):
+    def __init__(self):
         self.token = None
         self.user = None
         self.active_match = None
