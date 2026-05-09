@@ -1,0 +1,33 @@
+from frontend.services.api_client import ApiClientError
+
+
+class MainMenuController:
+    def __init__(
+        self,
+        app,
+        view
+    ):
+        self.app = app
+        self.view = view
+        
+    def logout(self):
+        token = self.app.session.token
+        
+        if not token:
+            self.app.session.logout()
+            self._open_login()
+            return
+        
+        try:
+            self.app.api_client.logout(token)
+            self.app.session.logout()
+            self._open_login()
+        except ApiClientError as error:
+            self.view.set_message(str(error))
+    
+    def _open_login(self):
+        from frontend.views.login_view import LoginView
+        
+        login_view = LoginView(self.app)
+        self.app.screen_manager.set_view(login_view)
+    

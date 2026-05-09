@@ -9,6 +9,8 @@ class MainMenuView(BaseView):
         self.font_title = pygame.font.Font(None, 64)
         self.font_normal = pygame.font.Font(None, 32)
         
+        self.message = ""
+        
     def handle_event(self, event):
         pass
     
@@ -40,3 +42,11 @@ class MainMenuView(BaseView):
         )
         score_rect = score_surface.get_rect(center=(WINDOW_WIDTH // 2, 270))
         surface.blit(score_surface, score_rect)
+        
+        if self.message:
+            message_surface = self.font_normal.render(self.message, True, (255, 220, 120))
+            message_rect = message_surface.get_rect(center=(WINDOW_WIDTH // 2, 460))
+            surface.blit(message_surface, message_rect)
+        
+    def set_message(self, message):
+        self.message = message
