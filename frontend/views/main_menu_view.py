@@ -1,4 +1,6 @@
 import pygame
+from frontend.controllers.main_menu_controller import MainMenuController
+from frontend.ui.button import Button
 from frontend.views.base_view import BaseView
 from frontend.config import WINDOW_WIDTH
 
@@ -9,10 +11,23 @@ class MainMenuView(BaseView):
         self.font_title = pygame.font.Font(None, 64)
         self.font_normal = pygame.font.Font(None, 32)
         
+        self.controller = MainMenuController(app, self)
+        
+        self.logout_button = Button(
+            x = WINDOW_WIDTH // 2 - 90,
+            y = 340,
+            width = 180,
+            height = 50,
+            text = "Logout",
+            font = self.font_normal
+        )
+        
         self.message = ""
         
     def handle_event(self, event):
-        pass
+        if event.type == pygame.MOUSEBUTTONDOWN:
+            if self.logout_button.is_clicked(event.pos):
+                self.controller.logout()
     
     def update(self, dt):
         pass
@@ -42,6 +57,8 @@ class MainMenuView(BaseView):
         )
         score_rect = score_surface.get_rect(center=(WINDOW_WIDTH // 2, 270))
         surface.blit(score_surface, score_rect)
+        
+        self.logout_button.draw(surface)
         
         if self.message:
             message_surface = self.font_normal.render(self.message, True, (255, 220, 120))
