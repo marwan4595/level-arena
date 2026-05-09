@@ -162,32 +162,6 @@ def create_match_db(
     
     return match_db
 
-def create_match_player_db(
-    db,
-    match_id,
-    player_id,
-    x=DEFAULT_SPAWN_X,
-    y=DEFAULT_SPAWN_Y,
-    hp=DEFAULT_PLAYERS_HP,
-    score=0,
-    is_alive=True
-):
-    match_player_db = MatchPlayerDb(
-        match_id=match_id,
-        player_id=player_id,
-        x=x,
-        y=y,
-        hp=hp,
-        score=score,
-        is_alive=is_alive
-    )
-    
-    db.add(match_player_db)
-    db.commit()
-    db.refresh(match_player_db)
-    
-    return match_player_db
-
 def update_match_map_id(db, match_id, map_id):
     match_db = get_match_db_by_id(db, match_id)
     
@@ -199,9 +173,6 @@ def update_match_map_id(db, match_id, map_id):
     db.refresh(match_db)
     
     return match_db
-
-def get_match_player_db(db, match_id, player_id):
-    return db.get(MatchPlayerDb, (match_id, player_id))
 
 def update_match_start_state(db, match_id, status, started, started_at):
     match_db = get_match_db_by_id(db, match_id)
@@ -234,6 +205,38 @@ def update_match_end_state(db, match_id, status, started, ended_at, end_reason, 
     db.refresh(match_db)
     
     return match_db
+###################################################################################################
+
+# MATCH_PLAYER
+
+def create_match_player_db(
+    db,
+    match_id,
+    player_id,
+    x=DEFAULT_SPAWN_X,
+    y=DEFAULT_SPAWN_Y,
+    hp=DEFAULT_PLAYERS_HP,
+    score=0,
+    is_alive=True
+):
+    match_player_db = MatchPlayerDb(
+        match_id=match_id,
+        player_id=player_id,
+        x=x,
+        y=y,
+        hp=hp,
+        score=score,
+        is_alive=is_alive
+    )
+    
+    db.add(match_player_db)
+    db.commit()
+    db.refresh(match_player_db)
+    
+    return match_player_db
+
+def get_match_player_db(db, match_id, player_id):
+    return db.get(MatchPlayerDb, (match_id, player_id))
 
 def update_user_score(db, user_id, score):
     user_db = get_user_by_id(db, user_id)
@@ -247,6 +250,19 @@ def update_user_score(db, user_id, score):
     db.refresh(user_db)
     
     return user_db
+
+def delete_match_player_db(db, match_id, player_id):
+    player = get_match_player_db(db, match_id, player_id)
+    
+    if player is None:
+        return False
+    
+    db.delete(player)
+    db.commit()
+    
+    return True
+
+###################################################################################
 
 # MONSTER_INSTANCE
     
