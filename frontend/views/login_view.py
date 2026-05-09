@@ -5,6 +5,7 @@ from frontend.config import WINDOW_WIDTH
 from frontend.ui.button import Button
 from frontend.ui.text_input import TextInput
 from frontend.views.base_view import BaseView
+from frontend.controllers.login_controller import LoginController
 
 
 class LoginView(BaseView):
@@ -47,7 +48,7 @@ class LoginView(BaseView):
             font=self.font_normal
         )
         self.message = ""
-        self.controller = None
+        self.controller = LoginController(app, self)
         
         
         
@@ -57,12 +58,10 @@ class LoginView(BaseView):
         
         if event.type == pygame.MOUSEBUTTONDOWN:
             if self.login_button.is_clicked(event.pos):
-                if self.controller is not None:
-                    self.controller.login()
+                self.controller.login()
                     
             if self.register_button.is_clicked(event.pos):
-                if self.controller is not None:
-                    self.controller.register()
+                self.controller.register()
                     
     def update(self, dt):
         pass
