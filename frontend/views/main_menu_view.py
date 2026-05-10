@@ -14,9 +14,9 @@ class MainMenuView(BaseView):
         self.controller = MainMenuController(app, self)
         
         self.create_match_button = Button(
-            x = WINDOW_WIDTH // 2 - 90,
-            y = 340,
-            width = 180,
+            x = WINDOW_WIDTH // 2 - 120,
+            y = 240,
+            width = 240,
             height = 50,
             text = "Créer une partie",
             font = self.font_normal
@@ -24,7 +24,7 @@ class MainMenuView(BaseView):
         
         self.logout_button = Button(
             x = WINDOW_WIDTH // 2 - 90,
-            y = 340,
+            y = 600,
             width = 180,
             height = 50,
             text = "Logout",
@@ -37,6 +37,10 @@ class MainMenuView(BaseView):
         if event.type == pygame.MOUSEBUTTONDOWN:
             if self.logout_button.is_clicked(event.pos):
                 self.controller.logout()
+                return
+            if self.create_match_button.is_clicked(event.pos):
+                self.controller.open_match_config()
+                return
     
     def update(self, dt):
         pass

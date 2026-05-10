@@ -30,4 +30,11 @@ class MainMenuController:
         
         login_view = LoginView(self.app)
         self.app.screen_manager.set_view(login_view)
+        
+    def open_match_config(self):
+        from frontend.views.match_config_view import MatchConfigView
+        
+        match_config_view = MatchConfigView(self.app)
+        self.app.screen_manager.set_view(match_config_view)
+        
     
