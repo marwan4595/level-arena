@@ -55,3 +55,11 @@ class ApiClient:
         return self.post("/current_user_state", {
             "token": token
         })
+        
+    def create_match(self, match_id, token, is_public, max_players, seed):
+        return self.post(f"/create_match/{match_id}", {
+            "token": token,
+            "is_public": is_public,
+            "max_players": max_players,
+            "seed": seed
+        })

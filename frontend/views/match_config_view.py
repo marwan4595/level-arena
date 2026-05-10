@@ -4,6 +4,7 @@ from frontend.ui.button import Button
 from frontend.ui.text_input import TextInput
 from frontend.ui.toggle_switch import ToggleSwitch
 from frontend.views.base_view import BaseView
+from frontend.controllers.match_config_controller import MatchConfigController
 
 
 class MatchConfigView(BaseView):
@@ -57,7 +58,7 @@ class MatchConfigView(BaseView):
             font=self.font_normal
         )
 
-        self.controller = None
+        self.controller = MatchConfigController(app, self)
         self.message = ""
 
     def handle_event(self, event):
@@ -67,12 +68,10 @@ class MatchConfigView(BaseView):
 
         if event.type == pygame.MOUSEBUTTONDOWN:
             if self.confirm_button.is_clicked(event.pos):
-                if self.controller is not None:
-                    self.controller.create_match()
+                self.controller.create_match()
 
             if self.back_button.is_clicked(event.pos):
-                if self.controller is not None:
-                    self.controller.back_to_main_menu()
+                self.controller.back_to_main_menu()
 
     def update(self, dt):
         pass
