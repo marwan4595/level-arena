@@ -169,4 +169,7 @@ class GameServer:
 
         self.matches_by_id[match.match_id] = match
         return match
+    
+    def remove_match(self, match_id):
+        return self.matches_by_id.pop(match_id, None)
         

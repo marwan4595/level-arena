@@ -205,6 +205,28 @@ def update_match_end_state(db, match_id, status, started, ended_at, end_reason, 
     db.refresh(match_db)
     
     return match_db
+
+def delete_waiting_match_db(db, match_id):
+    match_db = get_match_db_by_id(db, match_id)
+
+    if match_db is None:
+        return False
+
+    if match_db.status != "waiting":
+        return False
+
+    db.query(MonsterInstanceDb).filter(
+        MonsterInstanceDb.match_id == match_id
+    ).delete(synchronize_session=False)
+
+    db.query(MatchPlayerDb).filter(
+        MatchPlayerDb.match_id == match_id
+    ).delete(synchronize_session=False)
+
+    db.delete(match_db)
+    db.commit()
+
+    return True
 ###################################################################################################
 
 # MATCH_PLAYER

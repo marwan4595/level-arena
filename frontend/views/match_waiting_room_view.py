@@ -2,6 +2,7 @@ import pygame
 from frontend.config import WINDOW_WIDTH
 from frontend.ui.button import Button
 from frontend.views.base_view import BaseView
+from frontend.controllers.match_waiting_room_controller import MatchWaitingRoomController
 
 
 class MatchWaitingRoomView(BaseView):
@@ -14,12 +15,20 @@ class MatchWaitingRoomView(BaseView):
 
         self.message = ""
 
-        self.quit_button = Button(
-            x=WINDOW_WIDTH // 2 - 90,
+        self.back_button = Button(
+            x=WINDOW_WIDTH // 2 - 120,
             y=560,
-            width=180,
+            width=240,
             height=50,
-            text="Quitter",
+            text="Quitter la salle",
+            font=self.font_normal
+        )
+        self.cancel_button = Button(
+            x=WINDOW_WIDTH // 2 - 130,
+            y=560,
+            width=260,
+            height=50,
+            text="Annuler la partie",
             font=self.font_normal
         )
 
@@ -31,6 +40,7 @@ class MatchWaitingRoomView(BaseView):
             text="Démarrer la partie",
             font=self.font_normal
         )
+        self.controller = MatchWaitingRoomController(app, self)
 
     def handle_event(self, event):
         if event.type == pygame.MOUSEBUTTONDOWN:
@@ -43,9 +53,11 @@ class MatchWaitingRoomView(BaseView):
                 self.set_message("Démarrage à brancher après la sélection de map.")
                 return
 
-            if self.quit_button.is_clicked(event.pos):
-                self.set_message("Quitter la salle sera branché avec le controller.")
+            if is_owner and self.cancel_button.is_clicked(event.pos):
+                self.controller.cancel_match_owner()
                 return
+            if self.back_button.is_clicked(event.pos):
+                self.set_message("le retour à liste des parties joignable sera branché avec le controller.")
 
     def update(self, dt):
         pass
@@ -63,7 +75,8 @@ class MatchWaitingRoomView(BaseView):
         match_id = match.get("match_id", "inconnu")
         status = match.get("status", "inconnu")
         max_players = match.get("max_players", "?")
-        players_count = match.get("players_count", 0)
+        players = match.get("players", [])
+        players_count = match.get("players_count", len(players))
         game_map = match.get("game_map")
         map_name = "Aucune map" if game_map is None else game_map.get("name", "Map inconnue")
 
@@ -74,7 +87,6 @@ class MatchWaitingRoomView(BaseView):
 
         self._draw_text(surface, "Joueurs présents :", 400)
 
-        players = match.get("players", [])
         for index, player in enumerate(players): #sert à avoir le joueur actuel + son numero dans la liste
             player_id = player.get("player_id", "?")
             score = player.get("player_score", 0)
@@ -84,10 +96,10 @@ class MatchWaitingRoomView(BaseView):
 
         if is_owner:
             self.start_button.draw(surface)
+            self.cancel_button.draw(surface)
         else:
             self._draw_text(surface, "En attente que l'admin démarre la partie.", 500)
-
-        self.quit_button.draw(surface)
+            self.back_button.draw(surface)
 
         if self.message:
             message_surface = self.font_small.render(self.message, True, (255, 220, 120))

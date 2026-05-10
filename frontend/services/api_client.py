@@ -63,3 +63,8 @@ class ApiClient:
             "max_players": max_players,
             "seed": seed
         })
+        
+    def cancel_waiting_match(self, match_id, token):
+        return self.post(f"/cancel_waiting_match/{match_id}", {
+            "token": token
+        })

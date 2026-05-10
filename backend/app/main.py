@@ -2,7 +2,7 @@ from fastapi import FastAPI, HTTPException, Depends
 from sqlalchemy.orm import Session
 
 from backend.app.db.database import get_db
-from backend.app.db.repositories import create_monster_instance_db, delete_match_player_db, get_monster_instance_db_by_id, list_match_player_dbs_by_match, list_monster_instance_dbs_by_match, list_saved_match_dbs_by_owner, update_match_end_state, update_match_player_state, update_match_reload_state, update_match_save_state, update_match_start_state, create_user_session, delete_session, get_match_db_by_id, get_match_player_db, get_user_by_id, create_user, get_user_by_token, get_map_by_id, list_game_maps, create_game_map, get_monster_type_by_id, list_monster_type_dbs, create_monster_type_db, create_match_db, create_match_player_db, update_match_map_id, update_monster_instance_state, update_user_score
+from backend.app.db.repositories import delete_waiting_match_db, create_monster_instance_db, delete_match_player_db, get_monster_instance_db_by_id, list_match_player_dbs_by_match, list_monster_instance_dbs_by_match, list_saved_match_dbs_by_owner, update_match_end_state, update_match_player_state, update_match_reload_state, update_match_save_state, update_match_start_state, create_user_session, delete_session, get_match_db_by_id, get_match_player_db, get_user_by_id, create_user, get_user_by_token, get_map_by_id, list_game_maps, create_game_map, get_monster_type_by_id, list_monster_type_dbs, create_monster_type_db, create_match_db, create_match_player_db, update_match_map_id, update_monster_instance_state, update_user_score
 from backend.app.core.game_server import GameServer
 from backend.app.models.User import User
 from backend.app.models.map import GameMap
@@ -363,6 +363,49 @@ def quit_match(match_id: str, data: PlayerQuitMatchRequest, db: Session = Depend
         "player_removed": user_db.user_id,
         "match": match.match_info()
     }
+    
+@app.post("/cancel_waiting_match/{match_id}")
+def cancel_waiting_match(
+    match_id: str,
+    data: PlayerQuitMatchRequest,
+    db: Session = Depends(get_db)
+):
+    user_db = get_user_by_token(db, data.token)
+    if user_db is None:
+        raise HTTPException(status_code=404, detail="L'utilisateur n'existe pas.")
+
+    match = game_server.get_match(match_id)
+    if match is None:
+        raise HTTPException(status_code=404, detail="Le match n'existe pas en mémoire.")
+
+    active_match = game_server.get_active_match_for_user(user_db.user_id)
+    if active_match is None or active_match.match_id != match_id:
+        raise HTTPException(status_code=400, detail="Le joueur ne fait pas partie de ce match.")
+
+    if user_db.user_id != match.owner_user_id:
+        raise HTTPException(status_code=403, detail="Seul l'owner peut annuler la partie.")
+
+    if match.status != "waiting":
+        raise HTTPException(status_code=400, detail="Seule une partie en attente peut être annulée.")
+
+    player_ids = list(match.players_by_id.keys())
+
+    deleted_match_db = delete_waiting_match_db(db, match_id)
+    if not deleted_match_db:
+        raise HTTPException(status_code=400, detail="Le match n'a pas pu être supprimé de la DB.")
+
+    for player_id in player_ids:
+        game_server.clear_active_match_for_user(player_id)
+
+    removed_match = game_server.remove_match(match_id)
+    if removed_match is None:
+        raise HTTPException(status_code=400, detail="Le match n'a pas pu être supprimé du serveur.")
+
+    return {
+        "message": "La partie en attente a été annulée.",
+        "match_id": match_id,
+        "players_released": player_ids
+    }   
 
 #########################################################################################
 
