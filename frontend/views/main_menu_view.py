@@ -13,6 +13,15 @@ class MainMenuView(BaseView):
         
         self.controller = MainMenuController(app, self)
         
+        self.create_match_button = Button(
+            x = WINDOW_WIDTH // 2 - 90,
+            y = 340,
+            width = 180,
+            height = 50,
+            text = "Créer une partie",
+            font = self.font_normal
+        )
+        
         self.logout_button = Button(
             x = WINDOW_WIDTH // 2 - 90,
             y = 340,
@@ -58,6 +67,7 @@ class MainMenuView(BaseView):
         score_rect = score_surface.get_rect(center=(WINDOW_WIDTH // 2, 270))
         surface.blit(score_surface, score_rect)
         
+        self.create_match_button.draw(surface)
         self.logout_button.draw(surface)
         
         if self.message:
