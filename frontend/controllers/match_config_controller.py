@@ -43,22 +43,40 @@ class MatchConfigController:
             except ValueError:
                 self.view.set_message("La seed doit être un nombre.")
                 return
+            
+        if not self.view.maps:
+            self.view.set_message("Aucune map disponible.")
+            return
+        
+        selected_map = self.view.maps[self.view.selected_map_index]
+        
+        if not selected_map:
+            self.view.set_message("Aucune map selectionnée")
+            return
+        
+        map_id = selected_map.get("map_id")
+        
+        if not map_id:
+            self.view.set_message("Map sélectionnée invalide.")
+            return
 
         match_id = "match_" + uuid4().hex[:8]
 
         try:
-            match_data = self.app.api_client.create_match(
+            self.app.api_client.create_match(
                 match_id=match_id,
                 token=token,
                 is_public=is_public,
                 max_players=max_players,
                 seed=seed
             )
+            
+            new_match_data = self.app.api_client.assign_map_to_match(match_id, map_id)
+            self.app.session.update_active_match(new_match_data)
         except ApiClientError as error:
             self.view.set_message(str(error))
             return
 
-        self.app.session.update_active_match(match_data)
         self._open_waiting_room()
 
     def back_to_main_menu(self):
@@ -78,3 +96,25 @@ class MatchConfigController:
 
         match_waiting_room_view = MatchWaitingRoomView(self.app)
         self.app.screen_manager.set_view(match_waiting_room_view)
+        
+    def load_maps(self):
+        try:
+            maps = self.app.api_client.list_maps()
+        except ApiClientError as error:
+            self.view.set_message(str(error))
+            return
+        
+        self.view.maps = maps
+        self.view.selected_map_index = 0
+        
+        if not self.view.maps:
+            self.view.set_message("Aucune map disponible.")
+            
+    def select_next_map(self):
+        if not self.view.maps:
+            self.view.set_message("Aucune map disponible.")
+            return
+        
+        self.view.selected_map_index = (
+            self.view.selected_map_index + 1
+        ) % len(self.view.maps) #le modulo permet de revenir au debut quand on arrive à la derniere map

@@ -33,7 +33,7 @@ class MatchConfigView(BaseView):
 
         self.seed_input = TextInput(
             x=440,
-            y=380,
+            y=560,
             width=400,
             height=50,
             font=self.font_normal,
@@ -42,7 +42,7 @@ class MatchConfigView(BaseView):
 
         self.confirm_button = Button(
             x=440,
-            y=470,
+            y=640,
             width=180,
             height=50,
             text="Confirmer",
@@ -51,15 +51,29 @@ class MatchConfigView(BaseView):
 
         self.back_button = Button(
             x=660,
-            y=470,
+            y=640,
             width=180,
             height=50,
             text="Retour",
             font=self.font_normal
         )
+        
+        self.next_map_button = Button(
+            x=440,
+            y=450,
+            width=240,
+            height=50,
+            text="Map suivante",
+            font=self.font_normal
+        )
+        
+        self.message = ""
+        self.maps = []
+        self.selected_map_index = 0
 
         self.controller = MatchConfigController(app, self)
-        self.message = ""
+        self.controller.load_maps()
+        
 
     def handle_event(self, event):
         self.max_player_input.handle_event(event)
@@ -72,6 +86,9 @@ class MatchConfigView(BaseView):
 
             if self.back_button.is_clicked(event.pos):
                 self.controller.back_to_main_menu()
+            
+            if self.next_map_button.is_clicked(event.pos):
+                self.controller.select_next_map()
 
     def update(self, dt):
         pass
@@ -89,7 +106,19 @@ class MatchConfigView(BaseView):
 
         self.is_public_input.draw(surface)
         self.seed_input.draw(surface)
+        
+        if not self.maps:
+            map_text = "Map : aucune map disponible"
+        else:
+            current_map = self.maps[self.selected_map_index]
+            map_name = current_map.get("name", "Map inconnue")
+            map_text = f"Map : {map_name}"
+        
+        text_surface = self.font_normal.render(map_text, True, (255, 255, 255))
+        text_rect = text_surface.get_rect(midleft=(440, 400))
+        surface.blit(text_surface, text_rect)
 
+        self.next_map_button.draw(surface)
         self.confirm_button.draw(surface)
         self.back_button.draw(surface)
 
@@ -100,3 +129,11 @@ class MatchConfigView(BaseView):
 
     def set_message(self, message):
         self.message = message
+        
+    def _draw_text(self, surface, text, y, font=None):
+        if font is None:
+            font = self.font_normal
+
+        text_surface = font.render(text, True, (255, 255, 255))
+        text_rect = text_surface.get_rect(center=(WINDOW_WIDTH // 2, y))
+        surface.blit(text_surface, text_rect)

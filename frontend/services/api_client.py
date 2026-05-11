@@ -68,3 +68,9 @@ class ApiClient:
         return self.post(f"/cancel_waiting_match/{match_id}", {
             "token": token
         })
+        
+    def list_maps(self):
+        return self.get("/list_maps")
+    
+    def assign_map_to_match(self, match_id, map_id):
+        return self.post(f"/assign_map_to_match/{match_id}/{map_id}", {})
