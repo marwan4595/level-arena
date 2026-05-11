@@ -74,3 +74,6 @@ class ApiClient:
     
     def assign_map_to_match(self, match_id, map_id):
         return self.post(f"/assign_map_to_match/{match_id}/{map_id}", {})
+    
+    def start_match(self, match_id):
+        return self.post(f"/start_match/{match_id}", {})

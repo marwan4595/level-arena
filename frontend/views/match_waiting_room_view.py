@@ -50,7 +50,7 @@ class MatchWaitingRoomView(BaseView):
             is_owner = user.get("user_id") == match.get("owner_user_id")
 
             if is_owner and self.start_button.is_clicked(event.pos):
-                self.set_message("Démarrage à brancher après la sélection de map.")
+                self.controller.start_match()
                 return
 
             if is_owner and self.cancel_button.is_clicked(event.pos):

@@ -6,9 +6,6 @@ class MatchWaitingRoomController:
         self.app = app
         self.view = view
 
-    def start_match(self):
-        self.view.set_message("Le démarrage de la partie sera branché après la sélection de map.")
-
     def back_to_list_match_public(self):
         self.view.set_message("La liste des parties publiques sera ajoutée plus tard.")
 
@@ -50,3 +47,33 @@ class MatchWaitingRoomController:
 
         match_config_view = MatchConfigView(self.app)
         self.app.screen_manager.set_view(match_config_view)
+        
+    def start_match(self):
+        match = self.app.session.active_match
+        user = self.app.session.user
+        
+        if match is None:
+            self.view.set_message("Aucun match active")
+            return
+        if user.get("user_id") != match.get("owner_user_id"):
+            self.view.set_message("Vous n'etes pas l'admin de la partie")
+            return
+        if match.get("game_map") is None:
+            self.view.set_message("pas de map assigner")
+            return
+        
+        try:
+            match_data = self.app.api_client.start_match(match.get("match_id"))
+            self.app.session.update_active_match(match_data)
+        except ApiClientError as error:
+            self.view.set_message(str(error))
+            return
+        
+        self._open_game_view()
+        
+    def _open_game_view(self):
+        from frontend.views.game_view import GameView
+
+        game_view = GameView(self.app)
+        self.app.screen_manager.set_view(game_view)
+        
