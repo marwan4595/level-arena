@@ -37,4 +37,10 @@ class MainMenuController:
         match_config_view = MatchConfigView(self.app)
         self.app.screen_manager.set_view(match_config_view)
         
+    def open_public_matches(self):
+        from frontend.views.public_matches_view import PublicMatchesView
+        
+        public_matches_view = PublicMatchesView(self.app)
+        self.app.screen_manager.set_view(public_matches_view)
+        
     

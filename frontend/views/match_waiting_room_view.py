@@ -56,8 +56,10 @@ class MatchWaitingRoomView(BaseView):
             if is_owner and self.cancel_button.is_clicked(event.pos):
                 self.controller.cancel_match_owner()
                 return
+            
             if self.back_button.is_clicked(event.pos):
-                self.set_message("le retour à liste des parties joignable sera branché avec le controller.")
+                self.controller.back_to_public_match()
+                return
 
     def update(self, dt):
         pass

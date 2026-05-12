@@ -22,6 +22,15 @@ class MainMenuView(BaseView):
             font = self.font_normal
         )
         
+        self.join_match_button = Button(
+            x = WINDOW_WIDTH // 2 - 120,
+            y = 340,
+            width = 240,
+            height = 50,
+            text = "Rejoindre une partie",
+            font = self.font_normal
+        )
+        
         self.logout_button = Button(
             x = WINDOW_WIDTH // 2 - 90,
             y = 600,
@@ -41,6 +50,9 @@ class MainMenuView(BaseView):
             if self.create_match_button.is_clicked(event.pos):
                 self.controller.open_match_config()
                 return
+            
+            if self.join_match_button.is_clicked(event.pos):
+                self.controller.open_public_matches()
     
     def update(self, dt):
         pass
@@ -72,6 +84,7 @@ class MainMenuView(BaseView):
         surface.blit(score_surface, score_rect)
         
         self.create_match_button.draw(surface)
+        self.join_match_button.draw(surface)
         self.logout_button.draw(surface)
         
         if self.message:

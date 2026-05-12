@@ -279,12 +279,47 @@ def add_player_to_match(match_id, data:AddPlayerToMatchRequest, db:Session = Dep
     
     game_server.set_active_match_for_user(user.user_id, match.match_id)
     
+    return match.match_info()
+
+@app.post("/leave_waiting_match/{match_id}")
+def leave_waiting_match(
+    match_id: str,
+    data: GetProfilRequest,
+    db: Session = Depends(get_db)
+):
+    user_db = get_user_by_token(db, data.token)
+
+    if user_db is None:
+        raise HTTPException(status_code=404, detail="Utilisateur introuvable.")
+
+    match = game_server.get_match(match_id)
+
+    if match is None:
+        raise HTTPException(status_code=404, detail="Le match n'existe pas.")
+
+    if match.status != "waiting":
+        raise HTTPException(status_code=400, detail="Le match n'a pas le statut waiting.")
+
+    if user_db.user_id == match.owner_user_id:
+        raise HTTPException(status_code=400, detail="L'admin ne peut pas quitter la salle avec cette route.")
+
+    if user_db.user_id not in match.players_by_id:
+        raise HTTPException(status_code=400, detail="Le joueur ne fait pas partie de ce match.")
+
+    player_deleted = delete_match_player_db(db, match.match_id, user_db.user_id)
+
+    if not player_deleted:
+        raise HTTPException(status_code=400, detail="Le joueur n'a pas pu être supprimé de la partie en DB.")
+
+    match.players_by_id.pop(user_db.user_id, None)
+    game_server.clear_active_match_for_user(user_db.user_id)
+
     return {
-            "match_id": match_id,
-            "player_id": player.player_id,
-            "username": player.user.username,
-            "players_count": len(match.players_by_id),
-        } 
+        "message": "Le joueur a quitté la salle d'attente.",
+        "match_id": match_id,
+        "user_id": user_db.user_id,
+        "match": match.match_info()
+    }
 
 @app.post("/damage_player/{match_id}")
 def damage_player(match_id, data:DamagePlayerRequest, db:Session = Depends(get_db)):

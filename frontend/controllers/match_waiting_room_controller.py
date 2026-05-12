@@ -6,8 +6,36 @@ class MatchWaitingRoomController:
         self.app = app
         self.view = view
 
-    def back_to_list_match_public(self):
-        self.view.set_message("La liste des parties publiques sera ajoutée plus tard.")
+    def back_to_public_match(self):
+        from frontend.views.public_matches_view import PublicMatchesView
+        
+        match = self.app.session.active_match or {}
+        token = self.app.session.token
+
+        if not match:
+            self.view.set_message("Aucune partie active.")
+            return
+
+        if not token:
+            self.view.set_message("Session expirée. Reconnecte-toi.")
+            return
+        
+        match_id = match.get("match_id")
+
+        if not match_id:
+            self.view.set_message("Partie invalide.")
+            return
+        
+        try:
+            self.app.api_client.leave_waiting_match(match_id, token)
+            self.app.session.update_active_match(None)
+            public_matches_view = PublicMatchesView(self.app)
+            self.app.screen_manager.set_view(public_matches_view)
+        except ApiClientError as error:
+            self.view.set_message(str(error))
+            return
+        
+        
 
     def cancel_match_owner(self):
         match = self.app.session.active_match or {}
