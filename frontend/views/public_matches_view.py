@@ -21,6 +21,15 @@ class PublicMatchesView(BaseView):
         self.join_match_entries = {}
         self.message = ""
         
+        self.back_button = Button(
+            x=WINDOW_WIDTH // 2 - 90,
+            y=650,
+            width=180,
+            height=50,
+            text="Retour",
+            font=self.font_normal
+        )
+        
         self.controller = PublicMatchesController(app, self)
         self.controller.load_public_matches()
         
@@ -38,6 +47,11 @@ class PublicMatchesView(BaseView):
             content_height = len(self.matches) * self.row_height
             max_scroll = max(0, content_height - self.list_rect.height)
             self.scroll_offset = max(0, min(self.scroll_offset, max_scroll))
+        
+        if event.type == pygame.MOUSEBUTTONDOWN:
+            if self.back_button.is_clicked(event.pos):
+                self.controller.back_to_main_menu()
+                return
         
         
     def draw(self, surface):
@@ -94,6 +108,8 @@ class PublicMatchesView(BaseView):
             self.join_match_entries[match_id] = (match, join_match_button)
             
         surface.set_clip(None)
+        
+        self.back_button.draw(surface)
         
         if self.message:
             message_surface = self.font_normal.render(self.message, True, (255, 220, 120))

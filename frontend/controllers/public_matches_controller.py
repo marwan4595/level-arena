@@ -58,3 +58,9 @@ class PublicMatchesController:
 
         login_view = LoginView(self.app)
         self.app.screen_manager.set_view(login_view)
+        
+    def back_to_main_menu(self):
+        from frontend.views.main_menu_view import MainMenuView
+
+        main_menu_view = MainMenuView(self.app)
+        self.app.screen_manager.set_view(main_menu_view)
