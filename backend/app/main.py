@@ -1,6 +1,5 @@
 from fastapi import FastAPI, HTTPException, Depends
 from sqlalchemy.orm import Session
-
 from backend.app.db.database import get_db
 from backend.app.db.repositories import delete_waiting_match_db, create_monster_instance_db, delete_match_player_db, get_monster_instance_db_by_id, list_match_player_dbs_by_match, list_monster_instance_dbs_by_match, list_saved_match_dbs_by_owner, update_match_end_state, update_match_player_state, update_match_reload_state, update_match_save_state, update_match_start_state, create_user_session, delete_session, get_match_db_by_id, get_match_player_db, get_user_by_id, create_user, get_user_by_token, get_map_by_id, list_game_maps, create_game_map, get_monster_type_by_id, list_monster_type_dbs, create_monster_type_db, create_match_db, create_match_player_db, update_match_map_id, update_monster_instance_state, update_user_score
 from backend.app.core.game_server import GameServer
@@ -16,9 +15,9 @@ from backend.app.schemas.match_requests import CreateMatchRequest, SaveMatchRequ
 from backend.app.schemas.monster_requests import CreateMonsterTypeRequest, DamageMonsterRequest, SpawnMonsterInstanceRequest
 from backend.app.schemas.player_requests import AddPlayerToMatchRequest, DamagePlayerRequest, MovePlayerRequest, PlayerQuitMatchRequest
 from backend.app.schemas.user_requests import CreateUserRequest, GetProfilRequest, LoginRequest, LogoutRequest
-
 from backend.app.db.database import Base, engine
-from backend.app.db import models as db_models
+import socketio
+from backend.app.realtime.socket_server import sio
 
 app = FastAPI()
 
@@ -869,6 +868,11 @@ def seed_demo_data(db:Session = Depends(get_db)):
         "maps_count": len(list_game_maps(db)),
         "monster_types_count": len(list_monster_type_dbs(db))
     }
+    
+################################################################################################
+
+# cree une app qui dit si c'est une requete socket.io -> je la donne à socket.io si non à FastAPI
+socket_app = socketio.ASGIApp(sio, other_asgi_app=app) 
     
 
 
