@@ -172,4 +172,19 @@ class GameServer:
     
     def remove_match(self, match_id):
         return self.matches_by_id.pop(match_id, None)
+    
+    def list_public_waiting_matches(self):
+        matches_free = []
+
+        for match in self.matches_by_id.values():
+            is_joinable = (
+                match.is_public
+                and match.status == "waiting"
+                and len(match.players_by_id) < match.max_players
+            )
+
+            if is_joinable:
+                matches_free.append(match.match_info())
+
+        return matches_free
         

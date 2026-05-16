@@ -17,13 +17,15 @@ from backend.app.schemas.player_requests import AddPlayerToMatchRequest, DamageP
 from backend.app.schemas.user_requests import CreateUserRequest, GetProfilRequest, LoginRequest, LogoutRequest
 from backend.app.db.database import Base, engine
 import socketio
-from backend.app.realtime.socket_server import sio
+from backend.app.realtime.socket_server import sio, init_realtime
 
 app = FastAPI()
 
 Base.metadata.create_all(bind=engine)
 
 game_server = GameServer()
+
+init_realtime(game_server)
 
 def clear_active_match_for_players(match):
     for player in match.players_by_id.values():
@@ -189,12 +191,7 @@ def create_match(match_id, data:CreateMatchRequest, db:Session = Depends(get_db)
 
 @app.get("/waiting_room_matches")
 def waiting_room_matches():
-    matches_free = []
-    for match in game_server.matches_by_id.values():
-        if match.is_public and match.status == "waiting" and len(match.players_by_id) < match.max_players:
-            matches_free.append(match.match_info())
-            
-    return matches_free  
+    return game_server.list_public_waiting_matches() 
         
 @app.get("/get_match_info/{match_id}")
 def get_match_info(match_id, db:Session = Depends(get_db)):
