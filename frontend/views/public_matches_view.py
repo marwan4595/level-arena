@@ -31,7 +31,7 @@ class PublicMatchesView(BaseView):
         )
         
         self.controller = PublicMatchesController(app, self)
-        self.controller.load_public_matches()
+        self.controller.join_public_matches()
         
         
     def handle_event(self, event):
@@ -52,6 +52,9 @@ class PublicMatchesView(BaseView):
             if self.back_button.is_clicked(event.pos):
                 self.controller.back_to_main_menu()
                 return
+            
+    def update(self, dt):
+        self.controller.update_list_of_available_matches()
         
         
     def draw(self, surface):

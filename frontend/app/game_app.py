@@ -4,6 +4,7 @@ from frontend.config import WINDOW_WIDTH, WINDOW_HEIGHT, FPS, APP_TITLE
 from frontend.app.screen_manager import ScreenManager
 from frontend.services.api_client import ApiClient
 from frontend.models.client_session import ClientSession
+from frontend.services.realtime_client import RealTimeClient
 
 from frontend.views.login_view import LoginView
 
@@ -18,6 +19,7 @@ class GameApp:
 
         self.api_client = ApiClient() # pour appler le backend FastApi
         self.session = ClientSession() # garde le token, l'utilisateur connecté et le match actif côté client
+        self.realtime_client = RealTimeClient(self) #pour mettre à jour l'etat du match en temps reel
 
         self.screen_manager = ScreenManager() # gere la view actuel
         self.screen_manager.set_view(LoginView(self))

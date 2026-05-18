@@ -31,9 +31,9 @@ class MatchConfigController:
             self.view.set_message("Le nombre de joueurs doit être un nombre.")
             return
 
-        if max_players < 1 or max_players > 2:
-            self.view.set_message("Nombre de joueurs : 1 à 2 maximum.")
-            return
+        #if max_players < 1 or max_players > 2:
+           # self.view.set_message("Nombre de joueurs : 1 à 2 maximum.")
+            #return
 
         seed = None
 

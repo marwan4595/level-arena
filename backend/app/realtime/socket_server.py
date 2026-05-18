@@ -40,3 +40,16 @@ async def join_public_matches(sid, data):
         matches,
         to=sid
     ) 
+    
+@sio.event
+async def emit_public_matches_state():
+    if _game_server is None:
+        return
+    
+    matches = _game_server.list_public_waiting_matches()
+    
+    await sio.emit(
+        "public_matches_state",
+        matches,
+        room="public_matches"
+    )

@@ -36,22 +36,16 @@ class PublicMatchesController:
             self.view.set_message(str(error))
             return
         
-    def load_public_matches(self):
-        try:
-            data = self.app.api_client.list_public_matches()
-        except ApiClientError as error:
-            self.view.set_message(str(error))
-            return
-
-        if isinstance(data, dict):
-            matches = data.get("matches", [])
-        else:
-            matches = data
-
-        self.view.matches = matches
-
+    def join_public_matches(self):
+        self.app.realtime_client.join_public_matches()
+    
+    def update_list_of_available_matches(self):
+        self.view.matches = self.app.realtime_client.public_matches
+        
         if not self.view.matches:
             self.view.set_message("Aucune partie publique disponible.")
+        else:
+            self.view.set_message("")
             
     def _open_login(self):
         from frontend.views.login_view import LoginView

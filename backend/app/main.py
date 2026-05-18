@@ -17,7 +17,7 @@ from backend.app.schemas.player_requests import AddPlayerToMatchRequest, DamageP
 from backend.app.schemas.user_requests import CreateUserRequest, GetProfilRequest, LoginRequest, LogoutRequest
 from backend.app.db.database import Base, engine
 import socketio
-from backend.app.realtime.socket_server import sio, init_realtime
+from backend.app.realtime.socket_server import sio, init_realtime, emit_public_matches_state
 
 app = FastAPI()
 
@@ -143,7 +143,7 @@ def current_user_state(data: GetProfilRequest, db: Session = Depends(get_db)):
 # MATCH
     
 @app.post("/create_match/{match_id}")
-def create_match(match_id, data:CreateMatchRequest, db:Session = Depends(get_db)):
+async def create_match(match_id, data:CreateMatchRequest, db:Session = Depends(get_db)):
     user_db = get_user_by_token(db, data.token)
     
     if user_db is None:
@@ -187,6 +187,8 @@ def create_match(match_id, data:CreateMatchRequest, db:Session = Depends(get_db)
         
     game_server.set_active_match_for_user(user.user_id, match.match_id)
     
+    await emit_public_matches_state()
+    
     return match.match_info()
 
 @app.get("/waiting_room_matches")
@@ -203,7 +205,7 @@ def get_match_info(match_id, db:Session = Depends(get_db)):
     return match.match_info()
 
 @app.post("/start_match/{match_id}")
-def start_match(match_id, db:Session = Depends(get_db)):
+async def start_match(match_id, db:Session = Depends(get_db)):
     match = game_server.get_match(match_id)
     
     if(match is None):
@@ -217,6 +219,8 @@ def start_match(match_id, db:Session = Depends(get_db)):
     
     if updated_match_db is None:
         raise HTTPException(status_code=404, detail="le match n'existe pas en base")
+    
+    await emit_public_matches_state()
     
     return match.match_info()
 
@@ -239,7 +243,7 @@ def end_match(match_id, db:Session = Depends(get_db)):
 # MATCH_PLAYER
 
 @app.post("/add_player_to_match/{match_id}")
-def add_player_to_match(match_id, data:AddPlayerToMatchRequest, db:Session = Depends(get_db)):
+async def add_player_to_match(match_id, data:AddPlayerToMatchRequest, db:Session = Depends(get_db)):
     user_db = get_user_by_token(db, data.token)
     if user_db is None:
         raise HTTPException(status_code=404, detail="l'utilisateur n'existe pas")
@@ -275,10 +279,12 @@ def add_player_to_match(match_id, data:AddPlayerToMatchRequest, db:Session = Dep
     
     game_server.set_active_match_for_user(user.user_id, match.match_id)
     
+    await emit_public_matches_state()
+    
     return match.match_info()
 
 @app.post("/leave_waiting_match/{match_id}")
-def leave_waiting_match(
+async def leave_waiting_match(
     match_id: str,
     data: GetProfilRequest,
     db: Session = Depends(get_db)
@@ -309,6 +315,8 @@ def leave_waiting_match(
 
     match.players_by_id.pop(user_db.user_id, None)
     game_server.clear_active_match_for_user(user_db.user_id)
+    
+    await emit_public_matches_state()
 
     return {
         "message": "Le joueur a quitté la salle d'attente.",
@@ -396,7 +404,7 @@ def quit_match(match_id: str, data: PlayerQuitMatchRequest, db: Session = Depend
     }
     
 @app.post("/cancel_waiting_match/{match_id}")
-def cancel_waiting_match(
+async def cancel_waiting_match(
     match_id: str,
     data: PlayerQuitMatchRequest,
     db: Session = Depends(get_db)
@@ -431,6 +439,8 @@ def cancel_waiting_match(
     removed_match = game_server.remove_match(match_id)
     if removed_match is None:
         raise HTTPException(status_code=400, detail="Le match n'a pas pu être supprimé du serveur.")
+    
+    await emit_public_matches_state()
 
     return {
         "message": "La partie en attente a été annulée.",
@@ -699,7 +709,7 @@ def list_saved_matches(data: GetProfilRequest, db:Session = Depends(get_db)):
     return [match_db.saved_match_info() for match_db in saved_matches]
 
 @app.post("/reload_saved_match/{match_id}")
-def reload_saved_match(match_id: str, data: GetProfilRequest, db: Session = Depends(get_db)):
+async def reload_saved_match(match_id: str, data: GetProfilRequest, db: Session = Depends(get_db)):
     user_db = get_user_by_token(db, data.token)
     if user_db is None:
         raise HTTPException(status_code=404, detail="L'utilisateur n'existe pas.")
@@ -815,6 +825,8 @@ def reload_saved_match(match_id: str, data: GetProfilRequest, db: Session = Depe
         raise HTTPException(status_code=400, detail="le match est déjà chargé en mémoire")
     
     game_server.set_active_match_for_user(user_db.user_id, match_id)
+    
+    await emit_public_matches_state()
     
     return match.match_info()
 

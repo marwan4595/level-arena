@@ -78,8 +78,6 @@ class ApiClient:
     def start_match(self, match_id):
         return self.post(f"/start_match/{match_id}", {})
     
-    def list_public_matches(self):
-        return self.get("/waiting_room_matches")
     
     def add_player_to_match(self, match_id, token):
         return self.post(f"/add_player_to_match/{match_id}", {
