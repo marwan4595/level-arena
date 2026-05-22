@@ -1,5 +1,8 @@
 import socketio
 
+from backend.app.db.database import SessionLocal
+from backend.app.db.repositories import get_user_by_token
+
 # cree le server Socket.io
 sio = socketio.AsyncServer(
     async_mode="asgi", #l'utiliser dans une app ASGI (compatible avec FastAPI)
@@ -52,4 +55,67 @@ async def emit_public_matches_state():
         "public_matches_state",
         matches,
         room="public_matches"
+    )
+    
+@sio.event
+async def join_match(sid, data):
+    if _game_server is None:
+        await sio.emit(
+            "error_message",
+            {"message": "Serveur temps réel non initialisé."},
+            to=sid
+        )
+        return
+    token = data.get("token")
+    match_id = data.get("match_id")
+    
+    if token is None or match_id is None:
+        await sio.emit(
+            "error_message",
+            {"message": "Token ou identifiant de match manquant."},
+            to=sid
+        )
+        return
+    
+    db = SessionLocal()
+    
+    try:
+        user = get_user_by_token(db, token)
+    finally:
+        db.close()
+        
+    if user is None:
+        await sio.emit(
+            "error_message",
+            {"message": "Utilisateur non authentifié."},
+            to=sid
+        )
+        return
+    
+    match = _game_server.get_match(match_id)
+    
+    if match is None:
+        await sio.emit(
+            "error_message",
+            {"message": "Partie introuvable."},
+            to=sid
+        )
+        return
+    
+    active_match = _game_server.get_active_match_for_user(user.user_id)
+    
+    if active_match is None or active_match.match_id != match_id :
+        await sio.emit(
+            "error_message",
+            {"message": "Vous ne participez pas à cette partie."},
+            to=sid
+        )
+        return
+    
+    await sio.enter_room(sid, f"match:{match_id}")
+    
+    await sio.emit(
+        "match_state",
+        match.match_info(),
+        to=sid
     )
