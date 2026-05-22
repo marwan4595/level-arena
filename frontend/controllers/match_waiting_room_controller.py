@@ -97,9 +97,9 @@ class MatchWaitingRoomController:
             self.view.set_message(str(error))
             return
         
-        self._open_game_view()
+        self.open_game_view()
         
-    def _open_game_view(self):
+    def open_game_view(self):
         from frontend.views.game_view import GameView
 
         game_view = GameView(self.app)

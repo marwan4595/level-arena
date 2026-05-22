@@ -43,6 +43,7 @@ class MatchWaitingRoomView(BaseView):
         self.controller = MatchWaitingRoomController(app, self)
         
         self.app.realtime_client.join_match()
+        self.has_opened_game_view = False
 
     def handle_event(self, event):
         if event.type == pygame.MOUSEBUTTONDOWN:
@@ -65,6 +66,13 @@ class MatchWaitingRoomView(BaseView):
 
     def update(self, dt):
         self.match = self.app.session.active_match
+        
+        if self.match is None:
+            return
+        
+        if self.match.get("status") == "started" and not self.has_opened_game_view:
+            self.has_opened_game_view = True
+            self.controller.open_game_view()
 
     def draw(self, surface):
         match = self.app.session.active_match or {}
