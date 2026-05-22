@@ -104,4 +104,10 @@ class MatchWaitingRoomController:
 
         game_view = GameView(self.app)
         self.app.screen_manager.set_view(game_view)
+    
+    def open_list_public_match_view(self):
+        from frontend.views.public_matches_view import PublicMatchesView
+        
+        public_matches_view = PublicMatchesView(self.app)
+        self.app.screen_manager.set_view(public_matches_view)
         

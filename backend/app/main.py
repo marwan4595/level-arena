@@ -17,7 +17,7 @@ from backend.app.schemas.player_requests import AddPlayerToMatchRequest, DamageP
 from backend.app.schemas.user_requests import CreateUserRequest, GetProfilRequest, LoginRequest, LogoutRequest
 from backend.app.db.database import Base, engine
 import socketio
-from backend.app.realtime.socket_server import sio, init_realtime, emit_public_matches_state, emit_match_state
+from backend.app.realtime.socket_server import sio, init_realtime, emit_public_matches_state, emit_match_state, emit_match_cancelled
 
 app = FastAPI()
 
@@ -442,6 +442,8 @@ async def cancel_waiting_match(
     removed_match = game_server.remove_match(match_id)
     if removed_match is None:
         raise HTTPException(status_code=400, detail="Le match n'a pas pu être supprimé du serveur.")
+    
+    await emit_match_cancelled(match_id)
     
     await emit_public_matches_state()
 

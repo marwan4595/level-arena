@@ -137,6 +137,7 @@ async def emit_match_state(match_id):
     )
     
 async def emit_match_cancelled(match_id):
+    print(f"Emission match_cancelled pour le match {match_id}")
     await sio.emit(
         "match_cancelled",
         {

@@ -65,6 +65,11 @@ class MatchWaitingRoomView(BaseView):
                 return
 
     def update(self, dt):
+        if self.app.realtime_client.match_cancelled:
+            self.app.realtime_client.match_cancelled = False
+            self.controller.open_list_public_match_view()
+            return
+        
         self.match = self.app.session.active_match
         
         if self.match is None:

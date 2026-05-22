@@ -8,11 +8,14 @@ class RealTimeClient:
         self.connected = False
         
         self.public_matches = []
+        self.match_cancelled = False
+        self.match_cancelled_message = None
         
         self.sio.on("connect", self._on_connect) #quand le server accepte la connection appelle _on_connect
         self.sio.on("disconnect", self._on_disconnect)
         self.sio.on("public_matches_state", self._on_public_matches_state)
         self.sio.on("match_state", self._on_match_state)
+        self.sio.on("match_cancelled", self._on_match_cancelled)
         
         
         
@@ -75,7 +78,27 @@ class RealTimeClient:
             "token": token,
             "match_id": match_id
         }
+        self.match_cancelled = False
+        self.match_cancelled_message = None
         
         self.sio.emit("join_match", data)
+        
+    def _on_match_cancelled(self, data):
+        print("match_cancelled reçu : ", data)
+
+        active_match = self.app.session.active_match
+
+        if active_match is None:
+            return
+
+        cancelled_match_id = data.get("match_id")
+        active_match_id = active_match.get("match_id")
+
+        if cancelled_match_id != active_match_id:
+            return
+
+        self.app.session.update_active_match(None)
+        self.match_cancelled = True
+        self.match_cancelled_message = data.get("message", "La partie a été annulée.")
         
     
