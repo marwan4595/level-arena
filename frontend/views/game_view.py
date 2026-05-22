@@ -1,5 +1,6 @@
 from frontend.config import WINDOW_WIDTH
 from frontend.views.base_view import BaseView
+from frontend.rendering.map_renderer import MapRenderer
 import pygame
 
 class GameView(BaseView):
@@ -9,6 +10,8 @@ class GameView(BaseView):
         self.font_title = pygame.font.Font(None, 64)
         self.font_normal = pygame.font.Font(None, 32)
         self.font_small = pygame.font.Font(None, 26)
+        
+        self.map_renderer = MapRenderer()
     
     def handle_event(self, event):
         pass
@@ -24,6 +27,8 @@ class GameView(BaseView):
         match = self.app.session.active_match or {}
         match_id = match.get("match_id", "inconnu")
         self._draw_text(surface, f"ID de la partie : {match_id}", 220)
+        
+        self.map_renderer.draw(surface)
         
     def _draw_text(self, surface, text, y, font=None):
         if font is None:
