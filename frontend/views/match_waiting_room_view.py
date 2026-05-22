@@ -41,6 +41,8 @@ class MatchWaitingRoomView(BaseView):
             font=self.font_normal
         )
         self.controller = MatchWaitingRoomController(app, self)
+        
+        self.app.realtime_client.join_match()
 
     def handle_event(self, event):
         if event.type == pygame.MOUSEBUTTONDOWN:
@@ -62,7 +64,7 @@ class MatchWaitingRoomView(BaseView):
                 return
 
     def update(self, dt):
-        pass
+        self.match = self.app.session.active_match
 
     def draw(self, surface):
         match = self.app.session.active_match or {}

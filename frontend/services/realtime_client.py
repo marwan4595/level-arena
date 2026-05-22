@@ -12,6 +12,7 @@ class RealTimeClient:
         self.sio.on("connect", self._on_connect) #quand le server accepte la connection appelle _on_connect
         self.sio.on("disconnect", self._on_disconnect)
         self.sio.on("public_matches_state", self._on_public_matches_state)
+        self.sio.on("match_state", self._on_match_state)
         
         
         
@@ -48,5 +49,33 @@ class RealTimeClient:
             return
         
         self.sio.emit("join_public_matches", {"token": token})
+        
+    def _on_match_state(self, match):
+        print("match_state reçu : ", match)
+        self.app.session.update_active_match(match)
+        
+    def join_match(self):
+        if not self.connected:
+            self.connect()
+            
+        token = self.app.session.token
+        active_match = self.app.session.active_match
+
+        if active_match is None:
+            print("pas de match actif")
+            return
+
+        match_id = active_match.get("match_id")
+        
+        if token is None:
+            print("pas de token")
+            return
+        
+        data = {
+            "token": token,
+            "match_id": match_id
+        }
+        
+        self.sio.emit("join_match", data)
         
     
