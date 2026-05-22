@@ -135,3 +135,13 @@ async def emit_match_state(match_id):
         match.match_info(),
         room=f"match:{match_id}"
     )
+    
+async def emit_match_cancelled(match_id):
+    await sio.emit(
+        "match_cancelled",
+        {
+            "match_id": match_id,
+            "message": "La partie a été annulée par l'hôte."
+        },
+        room=f"match:{match_id}"
+    )
