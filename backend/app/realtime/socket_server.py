@@ -119,3 +119,19 @@ async def join_match(sid, data):
         match.match_info(),
         to=sid
     )
+    
+@sio.event
+async def emit_match_state(match_id):
+    if _game_server is None:
+        return
+    
+    match = _game_server.get_match(match_id)
+    
+    if match is None:
+        return
+    
+    await sio.emit(
+        "match_state",
+        match.match_info(),
+        room=f"match:{match_id}"
+    )

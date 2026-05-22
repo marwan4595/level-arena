@@ -17,7 +17,7 @@ from backend.app.schemas.player_requests import AddPlayerToMatchRequest, DamageP
 from backend.app.schemas.user_requests import CreateUserRequest, GetProfilRequest, LoginRequest, LogoutRequest
 from backend.app.db.database import Base, engine
 import socketio
-from backend.app.realtime.socket_server import sio, init_realtime, emit_public_matches_state
+from backend.app.realtime.socket_server import sio, init_realtime, emit_public_matches_state, emit_match_state
 
 app = FastAPI()
 
@@ -221,6 +221,7 @@ async def start_match(match_id, db:Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="le match n'existe pas en base")
     
     await emit_public_matches_state()
+    await emit_match_state(match_id)
     
     return match.match_info()
 
@@ -280,6 +281,7 @@ async def add_player_to_match(match_id, data:AddPlayerToMatchRequest, db:Session
     game_server.set_active_match_for_user(user.user_id, match.match_id)
     
     await emit_public_matches_state()
+    await emit_match_state(match_id)
     
     return match.match_info()
 
@@ -317,6 +319,7 @@ async def leave_waiting_match(
     game_server.clear_active_match_for_user(user_db.user_id)
     
     await emit_public_matches_state()
+    await emit_match_state(match_id)
 
     return {
         "message": "Le joueur a quitté la salle d'attente.",
