@@ -30,6 +30,16 @@ class GameView(BaseView):
         
         self.map_renderer.draw(surface)
         
+        players = match.get("players", [])
+        
+        for player in players:
+            grid_x = player.get("position_x", 0)
+            grid_y = player.get("position_y", 0)
+            
+            center = self.map_renderer.grid_to_pixel_center(surface, grid_x, grid_y)
+            
+            pygame.draw.circle(surface, (255, 220, 80), center, 16)
+        
     def _draw_text(self, surface, text, y, font=None):
         if font is None:
             font = self.font_normal
