@@ -86,10 +86,23 @@ class GameServer:
     def create_map(self, map):
         if(map.map_id in self.maps_by_id):
             return self.maps_by_id[map.map_id]
+        
+        map_data = getattr(map, "map_data", None)
+        
+        if map_data:
+            layout = map_data.get("layout", [])
         else:
-            game_map = GameMap(map.map_id, map.name, map.tmx_path)
-            self.maps_by_id[map.map_id] = game_map
-            return game_map
+            layout = getattr(map, "layout", [])
+            
+        game_map = GameMap(
+            map_id=map.map_id,
+            name=map.name,
+            layout=layout,
+            tmx_path=map.thx_path
+        )
+        
+        self.maps_by_id[map.map_id] = game_map
+        return game_map
         
     def get_map(self, map_id):
         if (map_id in self.maps_by_id):

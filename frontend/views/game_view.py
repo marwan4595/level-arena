@@ -40,6 +40,8 @@ class GameView(BaseView):
             
             pygame.draw.circle(surface, (255, 220, 80), center, 16)
         
+        print(match.get("game_map"))
+        
     def _draw_text(self, surface, text, y, font=None):
         if font is None:
             font = self.font_normal
