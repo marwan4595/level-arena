@@ -3,18 +3,34 @@ class GameMap:
         self,
         map_id,
         name,
-        tmx_path,
+        layout,
+        tmx_path = None
         ):
         self.map_id = map_id
         self.name = name
+        self.layout = layout
         self.tmx_path = tmx_path
+        
+        self.height = len(layout)
+        self.width = len(layout[0]) if layout else 0
         
     def map_info(self):
         return {
             "id": self.map_id,
             "name": self.name,
-            "tmx_path": self.tmx_path
+            "tmx_path": self.tmx_path,
+            "width": self.width,
+            "height": self.height,
+            "layout": self.layout,
         }
     
     def is_position_valid(self, x, y):
-        return True    
+        if y < 0 or y >= self.height:
+            return False
+
+        if x < 0 or x >= self.width:
+            return False
+
+        tile = self.layout[y][x]
+
+        return tile != "#"  

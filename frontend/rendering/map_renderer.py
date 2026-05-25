@@ -2,23 +2,16 @@ import pygame
 class MapRenderer:
     TILE_SIZE = 48
     
-    MAP_LAYOUT = [
-        "##########",
-        "#........#",
-        "#...S....#",
-        "#........#",
-        "##########",
-    ]
-    
     TILE_COLORS = {
         "#": (80, 80, 80), # mur
         ".": (45, 120, 60), # sol
         "S": (45, 90, 150), # spawn
     }
     
-    def __init__(self):
-        self.rows = len(self.MAP_LAYOUT)
-        self.columns = len(self.MAP_LAYOUT[0])
+    def __init__(self, layout):
+        self.layout = layout
+        self.rows = len(self.layout)
+        self.columns = len(self.layout[0])
         self.width = self.columns * self.TILE_SIZE # calcule la largeur totale de la map en pixels
         self.height = self.rows * self.TILE_SIZE # calcule la hauteur totale de la map en pixels
         
@@ -26,7 +19,10 @@ class MapRenderer:
         offset_x = (surface.get_width() - self.width) // 2 # centre la map horizontalement dans la fenêtre
         offset_y = 130
         
-        for row_index, row in enumerate(self.MAP_LAYOUT):
+        if not self.layout:
+            return
+        
+        for row_index, row in enumerate(self.layout):
             for column_index, tile in enumerate(row):
                 # calcule la position en pixels de la tuile
                 x = offset_x + column_index * self.TILE_SIZE

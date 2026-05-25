@@ -11,7 +11,11 @@ class GameView(BaseView):
         self.font_normal = pygame.font.Font(None, 32)
         self.font_small = pygame.font.Font(None, 26)
         
-        self.map_renderer = MapRenderer()
+        match = self.app.session.active_match or {}
+        game_map = match.get("game_map") or {}
+        layout = game_map.get("layout", [])
+        
+        self.map_renderer = MapRenderer(layout=layout)
     
     def handle_event(self, event):
         pass
@@ -27,6 +31,7 @@ class GameView(BaseView):
         match = self.app.session.active_match or {}
         match_id = match.get("match_id", "inconnu")
         self._draw_text(surface, f"ID de la partie : {match_id}", 220)
+
         
         self.map_renderer.draw(surface)
         
@@ -39,8 +44,6 @@ class GameView(BaseView):
             center = self.map_renderer.grid_to_pixel_center(surface, grid_x, grid_y)
             
             pygame.draw.circle(surface, (255, 220, 80), center, 16)
-        
-        print(match.get("game_map"))
         
     def _draw_text(self, surface, text, y, font=None):
         if font is None:

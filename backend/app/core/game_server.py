@@ -98,7 +98,7 @@ class GameServer:
             map_id=map.map_id,
             name=map.name,
             layout=layout,
-            tmx_path=map.thx_path
+            tmx_path=map.tmx_path
         )
         
         self.maps_by_id[map.map_id] = game_map
@@ -161,7 +161,19 @@ class GameServer:
         ]
         
         if "demo_arena" not in self.maps_by_id:
-                game_map = self.create_map(GameMap("demo_arena", "Arène de démonstration", "maps/demo_arena.tmx"))
+                demo_layout = [
+                    "##########",
+                    "#........#",
+                    "#...S....#",
+                    "#........#",
+                    "##########",
+                ]
+                game_map = self.create_map(GameMap(
+                    map_id="demo_arena",
+                    name="Arène de démonstration",
+                    layout=demo_layout,
+                    tmx_path=None
+                    ))
                 created_maps.append(game_map.map_info())
         
         for monster_type in demo_monster_types:

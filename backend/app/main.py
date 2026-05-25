@@ -492,10 +492,14 @@ def assign_map_to_match(match_id, map_id, db:Session = Depends(get_db)):
     if(map_db is None):
         raise HTTPException(status_code=404, detail="la map n'existe pas")
     
+    map_data = map_db.map_data or {}
+    layout = map_data.get("layout", [])
+    
     game_map = GameMap(
-        map_db.map_id,
-        map_db.name,
-        map_db.tmx_path
+        map_id=map_db.map_id,
+        name=map_db.name,
+        layout=layout,
+        tmx_path=map_db.tmx_path
     )
     
     assigned_result = match.assign_map(game_map)
@@ -740,9 +744,13 @@ async def reload_saved_match(match_id: str, data: GetProfilRequest, db: Session 
         if game_map_db is None:
             raise HTTPException(status_code=404, detail="la map du match n'existe pas en base")
 
+        map_data = game_map_db.map_data or {}
+        layout = map_data.get("layout", [])
+
         game_map = GameMap(
             map_id=game_map_db.map_id,
             name=game_map_db.name,
+            layout=layout,
             tmx_path=game_map_db.tmx_path
         )
     
@@ -844,11 +852,26 @@ def seed_demo_data(db:Session = Depends(get_db)):
     
     existing_map_demo = get_map_by_id(db, "demo_arena")
     if existing_map_demo is None :
+        demo_layout = [
+            "##########",
+            "#........#",
+            "#...S....#",
+            "#........#",
+            "##########",
+        ]
+        
+        demo_map_data = {
+            "layout": demo_layout
+        }
+        
         existing_map = create_game_map(
-            db,
-            "demo_arena",
-            "Arène de démonstration",
-            "maps/demo_arena.tmx"
+            db=db,
+            map_id="demo_arena",
+            name="Arène de démonstration",
+            tmx_path=None,
+            width=len(demo_layout[0]),
+            height=len(demo_layout),
+            map_data=demo_map_data
         )
         created_maps.append(existing_map.map_info())
     
