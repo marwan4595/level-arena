@@ -115,6 +115,9 @@ class Match:
         if not self.can_start():
             return False
         
+        if not self.assign_players_spawn_positions():
+            return False
+        
         self.started = True
         self.status = "started"
         self.started_at = datetime.now()
@@ -172,13 +175,19 @@ class Match:
         return True
         
     def is_position_free(self, x, y):
+        if self.game_map is None:
+            return False
+        
+        if not self.game_map.is_position_valid(x,y):
+            return False
+        
         for monstre in self.monster_instances_by_id.values():
             if monstre.x == x and monstre.y == y:
                 return False
         for player in self.players_by_id.values():
             if player.x == x and player.y == y:
                 return False
-        # evrifier d'autre element par la suite ...
+            
         return True
     
     def assign_map(self, game_map):
@@ -399,5 +408,48 @@ class Match:
 
         self.update_match_state()
         return True
+    
+    def free_position_spawns(self):
+        list_pos_available_around_spawn = []
+        
+        nb_pos = len(self.players_by_id)
+        
+        pos_spawn = self.game_map.get_spawn_position()
+        
+        if pos_spawn is None:
+            return []
+        
+        list_pos_available_around_spawn.append(pos_spawn)
+        
+        compteur = 1
+        
+        x = pos_spawn[0]
+        y = pos_spawn[1]
+        
+        list_pos_around_spawn = [(x+1,y),(x-1,y),(x,y+1),(x,y-1),(x+1,y+1),(x-1,y-1),(x+1,y-1), (x-1,y+1)]
+        
+        for pos in list_pos_around_spawn:
+            if compteur < nb_pos:
+                if self.is_position_free(pos[0], pos[1]):
+                    list_pos_available_around_spawn.append(pos)
+                    compteur += 1
+                    
+        return list_pos_available_around_spawn
+    
+    def assign_players_spawn_positions(self):
+        list_pos_available = self.free_position_spawns()
+        
+        if len(list_pos_available) < len(self.players_by_id):
+            return False
+        
+        for index_pos, player in enumerate(self.players_by_id.values()):
+            spawn_x = list_pos_available[index_pos][0]
+            spawn_y = list_pos_available[index_pos][1]
+
+            player.x = spawn_x
+            player.y = spawn_y
+            
+        return True
+        
         
     

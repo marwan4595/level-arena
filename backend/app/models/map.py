@@ -33,4 +33,12 @@ class GameMap:
 
         tile = self.layout[y][x]
 
-        return tile != "#"  
+        return tile != "#"
+    
+    def get_spawn_position(self):
+        for y, row in enumerate(self.layout):
+            for x, tile in enumerate(row):
+                if tile == "S":
+                    return (x,y)
+                
+        return None
