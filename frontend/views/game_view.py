@@ -1,4 +1,5 @@
 from frontend.config import WINDOW_WIDTH
+from frontend.controllers.game_controller import GameController
 from frontend.views.base_view import BaseView
 from frontend.rendering.map_renderer import MapRenderer
 import pygame
@@ -16,9 +17,18 @@ class GameView(BaseView):
         layout = game_map.get("layout", [])
         
         self.map_renderer = MapRenderer(layout=layout)
+        
+        self.message = ""
+        self.controller = GameController(self.app, self)
     
     def handle_event(self, event):
-        pass
+        if event.type == pygame.KEYDOWN:
+            self.controller.handle_key(event.key)
+            return
+        
+        if event.type == pygame.MOUSEBUTTONDOWN:
+            self.controller.handle_mouse_button(event.button, event.pos)
+            return
     
     def update(self, dt):
         pass
@@ -44,6 +54,11 @@ class GameView(BaseView):
             center = self.map_renderer.grid_to_pixel_center(surface, grid_x, grid_y)
             
             pygame.draw.circle(surface, (255, 220, 80), center, 16)
+            
+        if self.message:
+            message_surface = self.font_normal.render(self.message, True, (255, 220, 120))
+            message_rect = message_surface.get_rect(center=(WINDOW_WIDTH // 2, 460))
+            surface.blit(message_surface, message_rect)
         
     def _draw_text(self, surface, text, y, font=None):
         if font is None:
@@ -52,4 +67,7 @@ class GameView(BaseView):
         text_surface = font.render(text, True, (255, 255, 255))
         text_rect = text_surface.get_rect(center=(WINDOW_WIDTH // 2, y))
         surface.blit(text_surface, text_rect)
+        
+    def set_message(self, message):
+        self.message = message
         

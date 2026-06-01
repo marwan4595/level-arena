@@ -344,7 +344,7 @@ def damage_player(match_id, data:DamagePlayerRequest, db:Session = Depends(get_d
     return match.match_info()
 
 @app.post("/move_player/{match_id}")
-def move_player(match_id, data:MovePlayerRequest, db:Session = Depends(get_db)):
+async def move_player(match_id, data:MovePlayerRequest, db:Session = Depends(get_db)):
     match = game_server.get_match(match_id)
     
     if match is None:
@@ -354,12 +354,25 @@ def move_player(match_id, data:MovePlayerRequest, db:Session = Depends(get_db)):
     if user_db is None:
         raise HTTPException(status_code=404, detail="L'utilisateur n'existe pas.")
     
+    active_match = game_server.get_active_match_for_user(user_db.user_id)
+
+    if active_match is None or active_match.match_id != match_id:
+        raise HTTPException(status_code=400, detail="Ce match n'est pas le match actif du joueur.")
+    
+    if match.status != "started":
+        raise HTTPException(status_code=400, detail="La partie n'est pas démarrée.")
+    
     player_id = user_db.user_id
+    
+    if player_id not in match.players_by_id:
+        raise HTTPException(status_code=403, detail="Le joueur ne fait pas partie de ce match.")
     
     result = match.move_player(player_id, data.direction)
     
     if not result:
         raise HTTPException(status_code=400, detail="impossible de bouger le player")
+    
+    await emit_match_state(match.match_id)
     
     return match.match_info()
 

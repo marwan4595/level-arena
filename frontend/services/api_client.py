@@ -88,3 +88,9 @@ class ApiClient:
         return self.post(f"/leave_waiting_match/{match_id}", {
             "token": token
         })
+        
+    def move_player(self, match_id, token, direction):
+        return self.post(f"/move_player/{match_id}", {
+            "token": token,
+            "direction": direction
+        })
