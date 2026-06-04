@@ -55,6 +55,16 @@ class GameView(BaseView):
             
             pygame.draw.circle(surface, (255, 220, 80), center, 16)
             
+        monsters = match.get("monsters", [])
+        
+        for monster in monsters:
+            grid_x = monster.get("pos_x", 0)
+            grid_y = monster.get("pos_y", 0)
+            
+            center = self.map_renderer.grid_to_pixel_center(surface, grid_x, grid_y)
+            
+            pygame.draw.circle(surface, (200, 60, 60), center, 14)
+            
         if self.message:
             message_surface = self.font_normal.render(self.message, True, (255, 220, 120))
             message_rect = message_surface.get_rect(center=(WINDOW_WIDTH // 2, 460))

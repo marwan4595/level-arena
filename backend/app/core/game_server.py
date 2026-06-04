@@ -5,6 +5,7 @@ from backend.app.models.match import Match
 import uuid
 import random
 
+from backend.app.models.monster_instance import MonsterInstance
 from backend.app.models.monster_type import MonsterType
 
 class GameServer:
@@ -229,4 +230,48 @@ class GameServer:
                 matches_free.append(match.match_info())
 
         return matches_free
+    
+    def spawn_monsters_from_map(self, match):
+        if match.game_map is None:
+            return False
         
+        monster_spawns = match.game_map.monster_spawns
+        
+        random_generator = random.Random(match.seed)
+        
+        for spawn in monster_spawns:
+            x = spawn.get("x")
+            y = spawn.get("y")
+            allowed_types = spawn.get("allowed_types", [])
+            
+            if x is None or y is None:
+                return False
+            
+            if not allowed_types:
+                return False
+            
+            if not match.is_position_free(x, y):
+                return False
+            
+            monster_type_id = random_generator.choice(allowed_types)
+            
+            monster_type = self.monster_type_by_id.get(monster_type_id)
+            
+            if monster_type is None:
+                print("Type de monstre absent en mémoire :", monster_type_id)
+                print("Types disponibles en mémoire :", self.monster_type_by_id.keys())
+                return False
+            
+            monster_instance = MonsterInstance(
+                monster_instance_id=f"monster_{uuid.uuid4().hex[:8]}",
+                monster_type=monster_type,
+                x=x,
+                y=y,
+            )
+            
+            monster_added = match.add_monster_instance(monster_instance)
+            
+            if not monster_added:
+                return False
+        
+        return True

@@ -50,6 +50,23 @@ def sync_ended_match_to_db(db, match):
             raise HTTPException(status_code=404, detail="l'utilisateur n'existe pas en base")
     
     clear_active_match_for_players(match)
+    
+def monster_type_db_to_domain(monster_type_db):
+    return MonsterType(
+        monster_type_id=monster_type_db.monster_type_id,
+        name=monster_type_db.name,
+        base_hp=monster_type_db.base_hp,
+        base_damage=monster_type_db.base_damage,
+        speed=monster_type_db.speed,
+        score_value=monster_type_db.score_value
+    )
+    
+def load_monster_types_in_game_server(db):
+    monster_type_dbs = list_monster_type_dbs(db)
+    
+    for monster_type_db in monster_type_dbs:
+        monster_type = monster_type_db_to_domain(monster_type_db)
+        game_server.create_monster_type(monster_type)
 
 @app.get("/health")
 def get_health():
@@ -210,10 +227,19 @@ async def start_match(match_id, db:Session = Depends(get_db)):
     
     if(match is None):
         raise HTTPException(status_code=404, detail="le match n'existe pas")
+    
+    load_monster_types_in_game_server(db)
+    
     game_started = match.start_match()
     
     if not game_started:
         raise HTTPException(status_code=400, detail="Le match ne peut pas être démarré.")
+    
+    
+    monsters_spawned = game_server.spawn_monsters_from_map(match)
+    
+    if not monsters_spawned:
+        raise HTTPException(status_code=400, detail="Impossible de générer les monstres depuis la map.")
     
     updated_match_db = update_match_start_state(db, match_id, match.status, match.started, match.started_at)
     
