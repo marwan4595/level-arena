@@ -91,14 +91,17 @@ class GameServer:
         
         if map_data:
             layout = map_data.get("layout", [])
+            monster_spawns = map_data.get("monster_spawns", [])
         else:
             layout = getattr(map, "layout", [])
+            monster_spawns = getattr(map, "monster_spawns", [])
             
         game_map = GameMap(
             map_id=map.map_id,
             name=map.name,
             layout=layout,
-            tmx_path=map.tmx_path
+            tmx_path=map.tmx_path,
+            monster_spawns=monster_spawns
         )
         
         self.maps_by_id[map.map_id] = game_map
@@ -168,11 +171,25 @@ class GameServer:
                     "#........#",
                     "##########",
                 ]
+                
+                demo_monster_spawns = [
+                    {
+                        "x": 2,
+                        "y": 1,
+                        "allowed_types": ["goblin", "slime"]
+                    },
+                    {
+                        "x": 7,
+                        "y": 3,
+                        "allowed_types": ["orc"]
+                    }
+                ]
                 game_map = self.create_map(GameMap(
                     map_id="demo_arena",
                     name="Arène de démonstration",
                     layout=demo_layout,
-                    tmx_path=None
+                    tmx_path=None,
+                    monster_spawns=demo_monster_spawns
                     ))
                 created_maps.append(game_map.map_info())
         

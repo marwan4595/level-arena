@@ -59,6 +59,7 @@ class GameView(BaseView):
             message_surface = self.font_normal.render(self.message, True, (255, 220, 120))
             message_rect = message_surface.get_rect(center=(WINDOW_WIDTH // 2, 460))
             surface.blit(message_surface, message_rect)
+            
         
     def _draw_text(self, surface, text, y, font=None):
         if font is None:

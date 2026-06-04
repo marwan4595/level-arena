@@ -507,12 +507,14 @@ def assign_map_to_match(match_id, map_id, db:Session = Depends(get_db)):
     
     map_data = map_db.map_data or {}
     layout = map_data.get("layout", [])
+    monster_spawns = map_data.get("monster_spawns", [])
     
     game_map = GameMap(
         map_id=map_db.map_id,
         name=map_db.name,
         layout=layout,
-        tmx_path=map_db.tmx_path
+        tmx_path=map_db.tmx_path,
+        monster_spawns=monster_spawns
     )
     
     assigned_result = match.assign_map(game_map)
@@ -759,12 +761,14 @@ async def reload_saved_match(match_id: str, data: GetProfilRequest, db: Session 
 
         map_data = game_map_db.map_data or {}
         layout = map_data.get("layout", [])
+        monster_spawns = map_data.get("monster_spawns", [])
 
         game_map = GameMap(
             map_id=game_map_db.map_id,
             name=game_map_db.name,
             layout=layout,
-            tmx_path=game_map_db.tmx_path
+            tmx_path=game_map_db.tmx_path,
+            monster_spawns=monster_spawns
         )
     
     players_by_id = {}
@@ -873,8 +877,22 @@ def seed_demo_data(db:Session = Depends(get_db)):
             "##########",
         ]
         
+        demo_monster_spawns = [
+            {
+                "x": 2,
+                "y": 1,
+                "allowed_types": ["goblin", "slime"]
+            },
+            {
+                "x": 7,
+                "y": 3,
+                "allowed_types": ["orc"]
+            }
+        ]
+        
         demo_map_data = {
-            "layout": demo_layout
+            "layout": demo_layout,
+            "monster_spawns": demo_monster_spawns
         }
         
         existing_map = create_game_map(

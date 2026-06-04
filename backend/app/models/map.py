@@ -4,12 +4,14 @@ class GameMap:
         map_id,
         name,
         layout,
-        tmx_path = None
+        tmx_path = None,
+        monster_spawns=None
         ):
         self.map_id = map_id
         self.name = name
         self.layout = layout
         self.tmx_path = tmx_path
+        self.monster_spawns = monster_spawns or []
         
         self.height = len(layout)
         self.width = len(layout[0]) if layout else 0
@@ -22,6 +24,7 @@ class GameMap:
             "width": self.width,
             "height": self.height,
             "layout": self.layout,
+            "monster_spawns": self.monster_spawns,
         }
     
     def is_position_valid(self, x, y):
