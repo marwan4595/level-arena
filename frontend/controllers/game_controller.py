@@ -25,6 +25,9 @@ class GameController:
         if key == pygame.K_d:
             self.move_player("right")
             return
+        if key == pygame.K_SPACE:
+            self.attack_monsters()
+            return
         
     def handle_mouse_button(self, button, position):
         if button == 1:
@@ -35,19 +38,50 @@ class GameController:
         token = self.app.session.token
         match = self.app.session.active_match
         
-        if match is None:
-            self.view.set_message("Aucune partie active.")
-        
-        match_id = match.get("match_id")
-        
         if not token:
             self.view.set_message("Session expirée. Reconnecte-toi.")
             self.app.session.logout()
             self._open_login()
             return
         
+        if match is None:
+            self.view.set_message("Aucune partie active.")
+            return
+        
+        match_id = match.get("match_id")
+        
+        if not match_id:
+            self.view.set_message("Match invalide.")
+            return
+        
         try:
             self.app.api_client.move_player(match_id, token, direction)
+        except ApiClientError as error:
+            self.view.set_message(str(error))
+            return
+        
+    def attack_monsters(self):
+        token = self.app.session.token
+        match = self.app.session.active_match
+
+        if not token:
+            self.view.set_message("Session expirée. Reconnecte-toi.")
+            self.app.session.logout()
+            self._open_login()
+            return
+
+        if match is None:
+            self.view.set_message("Aucune partie active.")
+            return
+
+        match_id = match.get("match_id")
+
+        if not match_id:
+            self.view.set_message("Match invalide.")
+            return
+
+        try:
+            self.app.api_client.attack_monsters(match_id, token)
         except ApiClientError as error:
             self.view.set_message(str(error))
             return

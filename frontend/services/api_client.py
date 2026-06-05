@@ -94,3 +94,8 @@ class ApiClient:
             "token": token,
             "direction": direction
         })
+        
+    def attack_monsters(self, match_id, token):
+        return self.post(f"/attack_monsters/{match_id}", {
+            "token": token
+        })
