@@ -632,26 +632,38 @@ def spawn_monster_in_match(data:SpawnMonsterInstanceRequest, match_id, monster_t
     
     return match.match_info()
 
-@app.post("/damage_monster/{match_id}")
-def damage_monster(data:DamageMonsterRequest, match_id, db:Session = Depends(get_db)):
+@app.post("/attack_monsters/{match_id}")
+async def attack_monsters(match_id, data:GetProfilRequest, db:Session = Depends(get_db)):
     match = game_server.get_match(match_id)
+    
     if match is None:
-        raise HTTPException(status_code=404, detail="le match n'existe pas")
+        raise HTTPException(status_code=404, detail="Le match n'existe pas.")
     
     user_db = get_user_by_token(db, data.token)
+    
     if user_db is None:
         raise HTTPException(status_code=404, detail="L'utilisateur n'existe pas.")
     
-    player_id = user_db.user_id
+    active_match = game_server.get_active_match_for_user(user_db.user_id)
+
+    if active_match is None or active_match.match_id != match_id:
+        raise HTTPException(status_code=400, detail="Ce match n'est pas le match actif du joueur.")
     
-    monster_damage = match.damage_monster(player_id, data.monster_instance_id)
-    if not monster_damage:
-        raise HTTPException(status_code=400, detail="le monstre n'a pas subi d'attaque")
+    if match.status != "started":
+        raise HTTPException(status_code=400, detail="La partie n'est pas démarrée.")
+    
+    attack_complete = match.attack_monsters_around_player(user_db.user_id)
+    
+    if not attack_complete:
+        raise HTTPException(status_code=400, detail="l'attaque n'a pas pue être executer")
     
     if match.status == "ended":
         sync_ended_match_to_db(db, match)
+            
+    await emit_match_state(match_id)
     
     return match.match_info()
+
 
 @app.post("/update_monsters/{match_id}")
 def update_monsters(match_id, db:Session = Depends(get_db)):

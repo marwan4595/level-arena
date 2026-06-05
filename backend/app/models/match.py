@@ -450,6 +450,47 @@ class Match:
             player.y = spawn_y
             
         return True
+    
+    def get_attack_zone_positions(self, x, y):
+        return [(x+1,y),(x-1,y),(x,y+1),(x,y-1),(x+1,y+1),(x-1,y-1),(x+1,y-1),(x-1,y+1)]
+    
+    def get_monsters_in_attack_zone(self, player):
+        attack_zone = self.get_attack_zone_positions(player.x, player.y)
         
+        monsters_in_attack_zone = []
+        
+        for monster in self.monster_instances_by_id.values():
+            if (monster.x, monster.y) in attack_zone:
+                if not monster.is_dead():
+                    monsters_in_attack_zone.append(monster)
+                    
+        return monsters_in_attack_zone
+    
+    def attack_monsters_around_player(self, player_id):
+        if player_id not in self.players_by_id:
+            return False
+        
+        player = self.players_by_id[player_id]
+        
+        if player.is_dead():
+            return False
+        
+        monsters_in_attack_zone_of_player = self.get_monsters_in_attack_zone(player)
+        
+        if len(monsters_in_attack_zone_of_player) <= 0:
+            return False 
+        
+        for monstre in monsters_in_attack_zone_of_player:
+            damage_done = monstre.take_damage(20)
+            
+            if not damage_done:
+                continue
+            
+            if monstre.is_dead():
+                player.score += monstre.monster_type.score_value
+                
+        self.update_match_state()
+               
+        return True
         
     
