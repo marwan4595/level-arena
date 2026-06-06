@@ -99,3 +99,14 @@ class ApiClient:
         return self.post(f"/attack_monsters/{match_id}", {
             "token": token
         })
+        
+    def save_match(self, match_id, token):
+        return self.post("/save_match", {
+            "match_id": match_id,
+            "token": token
+            })
+        
+    def quit_match(self, match_id, token):
+        return self.post(f"/quit_match/{match_id}", {
+            "token": token
+        })

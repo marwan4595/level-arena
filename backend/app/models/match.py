@@ -111,6 +111,14 @@ class Match:
             return True
         return False
     
+    def mark_saved_snapshot(self):
+        if not self.can_save():
+            return False
+
+        self.is_saved = True
+        self.saved_at = datetime.now()
+        return True
+    
     def start_match(self):
         if not self.can_start():
             return False

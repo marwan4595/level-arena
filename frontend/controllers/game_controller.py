@@ -11,6 +11,28 @@ class GameController:
     ):
         self.app = app
         self.view = view
+        
+    def _get_active_match_context(self):
+        token = self.app.session.token
+        match = self.app.session.active_match
+
+        if not token:
+            self.view.set_message("Session expirée. Reconnecte-toi.")
+            self.app.session.logout()
+            self._open_login()
+            return None
+
+        if match is None:
+            self.view.set_message("Aucune partie active.")
+            return None
+
+        match_id = match.get("match_id")
+
+        if not match_id:
+            self.view.set_message("Match invalide.")
+            return None
+
+        return token, match_id
     
     def handle_key(self, key):
         if key == pygame.K_z:
@@ -35,24 +57,12 @@ class GameController:
             return
     
     def move_player(self, direction):
-        token = self.app.session.token
-        match = self.app.session.active_match
-        
-        if not token:
-            self.view.set_message("Session expirée. Reconnecte-toi.")
-            self.app.session.logout()
-            self._open_login()
+        context = self._get_active_match_context()
+
+        if context is None:
             return
-        
-        if match is None:
-            self.view.set_message("Aucune partie active.")
-            return
-        
-        match_id = match.get("match_id")
-        
-        if not match_id:
-            self.view.set_message("Match invalide.")
-            return
+
+        token, match_id = context
         
         try:
             self.app.api_client.move_player(match_id, token, direction)
@@ -61,24 +71,12 @@ class GameController:
             return
         
     def attack_monsters(self):
-        token = self.app.session.token
-        match = self.app.session.active_match
+        context = self._get_active_match_context()
 
-        if not token:
-            self.view.set_message("Session expirée. Reconnecte-toi.")
-            self.app.session.logout()
-            self._open_login()
+        if context is None:
             return
 
-        if match is None:
-            self.view.set_message("Aucune partie active.")
-            return
-
-        match_id = match.get("match_id")
-
-        if not match_id:
-            self.view.set_message("Match invalide.")
-            return
+        token, match_id = context
 
         try:
             self.app.api_client.attack_monsters(match_id, token)
@@ -86,6 +84,46 @@ class GameController:
             self.view.set_message(str(error))
             return
         
+    def save_game(self):
+        context = self._get_active_match_context()
+
+        if context is None:
+            return
+
+        token, match_id = context
+
+        try:
+            self.app.api_client.save_match(match_id, token)
+        except ApiClientError as error:
+            self.view.set_message(str(error))
+            return
+        
+        self.view.set_message("Partie sauvegardée.")
+        self.view.is_game_menu_open = False
+        
+        
+    def end_game(self):
+        context = self._get_active_match_context()
+
+        if context is None:
+            return
+
+        token, match_id = context
+
+        try:
+            self.app.api_client.quit_match(match_id, token)
+        except ApiClientError as error:
+            self.view.set_message(str(error))
+            return
+        
+        self.app.session.update_active_match(None)
+        self._open_main_menu()
+    
+    def _open_main_menu(self):
+        from frontend.views.main_menu_view import MainMenuView
+
+        main_menu_view = MainMenuView(self.app)
+        self.app.screen_manager.set_view(main_menu_view)
         
         
     def _open_login(self):

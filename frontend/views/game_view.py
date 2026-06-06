@@ -1,5 +1,6 @@
 from frontend.config import WINDOW_WIDTH
 from frontend.controllers.game_controller import GameController
+from frontend.ui.button import Button
 from frontend.views.base_view import BaseView
 from frontend.rendering.map_renderer import MapRenderer
 import pygame
@@ -18,17 +19,58 @@ class GameView(BaseView):
         
         self.map_renderer = MapRenderer(layout=layout)
         
+        self.is_game_menu_open = False
+        
+        self.resume_button = Button(
+            x=WINDOW_WIDTH // 2 - 100,
+            y=250,
+            width=200,
+            height=50,
+            text="Reprendre",
+            font=self.font_normal
+        )
+        self.save_button = Button(
+            x=WINDOW_WIDTH // 2 - 100,
+            y=320,
+            width=200,
+            height=50,
+            text="Sauvegarder",
+            font=self.font_normal
+        )
+        self.quit_button = Button(
+            x=WINDOW_WIDTH // 2 - 100,
+            y=390,
+            width=200,
+            height=50,
+            text="Quitter",
+            font=self.font_normal
+        )
+        
         self.message = ""
         self.controller = GameController(self.app, self)
     
     def handle_event(self, event):
         if event.type == pygame.KEYDOWN:
-            self.controller.handle_key(event.key)
-            return
+            if event.key == pygame.K_ESCAPE:
+                self.is_game_menu_open = not self.is_game_menu_open
+                return
+            if not self.is_game_menu_open:
+                self.controller.handle_key(event.key)
+                return
         
         if event.type == pygame.MOUSEBUTTONDOWN:
-            self.controller.handle_mouse_button(event.button, event.pos)
-            return
+            if self.is_game_menu_open:
+                if self.resume_button.is_clicked(event.pos):
+                    self.is_game_menu_open = False
+                    return
+                
+                if self.save_button.is_clicked(event.pos):
+                    self.controller.save_game()
+                    return
+                
+                if self.quit_button.is_clicked(event.pos):
+                    self.controller.end_game()
+                    return
     
     def update(self, dt):
         pass
@@ -70,6 +112,9 @@ class GameView(BaseView):
             message_rect = message_surface.get_rect(center=(WINDOW_WIDTH // 2, 460))
             surface.blit(message_surface, message_rect)
             
+        if self.is_game_menu_open:
+            self.draw_game_menu(surface)
+            
         
     def _draw_text(self, surface, text, y, font=None):
         if font is None:
@@ -81,4 +126,23 @@ class GameView(BaseView):
         
     def set_message(self, message):
         self.message = message
+        
+    def draw_game_menu(self, surface):
+        match = self.app.session.active_match or {}
+        user = self.app.session.user or {}
+
+        is_owner = user.get("user_id") == match.get("owner_user_id")
+        
+        overlay = pygame.Surface(surface.get_size(), pygame.SRCALPHA)
+        overlay.fill((0, 0, 0, 150))
+        surface.blit(overlay, (0, 0))
+
+        title_surface = self.font_normal.render("Menu de partie", True, (255, 255, 255))
+        title_rect = title_surface.get_rect(center=(WINDOW_WIDTH // 2, 200))
+        surface.blit(title_surface, title_rect)
+
+        self.resume_button.draw(surface)
+        if is_owner:
+            self.save_button.draw(surface)
+        self.quit_button.draw(surface)
         

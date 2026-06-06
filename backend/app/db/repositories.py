@@ -387,6 +387,35 @@ def update_match_player_state(
     
     return match_player_db
 
+def save_monster_instance_state(db, match_id, monster):
+    monster_db = db.query(MonsterInstanceDb).filter(
+        MonsterInstanceDb.monster_instance_id == monster.monster_instance_id,
+        MonsterInstanceDb.match_id == match_id
+    ).first()
+
+    if monster_db is None:
+        monster_db = MonsterInstanceDb(
+            monster_instance_id=monster.monster_instance_id,
+            match_id=match_id,
+            monster_type_id=monster.monster_type.monster_type_id,
+            x=monster.x,
+            y=monster.y,
+            current_hp=monster.current_hp,
+            current_state=monster.current_state.value
+        )
+
+        db.add(monster_db)
+    else:
+        monster_db.x = monster.x
+        monster_db.y = monster.y
+        monster_db.current_hp = monster.current_hp
+        monster_db.current_state = monster.current_state.value
+        monster_db.monster_type_id = monster.monster_type.monster_type_id
+
+    db.commit()
+    db.refresh(monster_db)
+
+    return monster_db
 
 def update_monster_instance_state(db, match_id, monster_instance_id, x, y, current_hp, current_state):
     monster_instance_db = get_monster_instance_db_by_id(db, monster_instance_id)

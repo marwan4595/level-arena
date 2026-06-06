@@ -1,7 +1,7 @@
 from fastapi import FastAPI, HTTPException, Depends
 from sqlalchemy.orm import Session
 from backend.app.db.database import get_db
-from backend.app.db.repositories import delete_waiting_match_db, create_monster_instance_db, delete_match_player_db, get_monster_instance_db_by_id, list_match_player_dbs_by_match, list_monster_instance_dbs_by_match, list_saved_match_dbs_by_owner, update_match_end_state, update_match_player_state, update_match_reload_state, update_match_save_state, update_match_start_state, create_user_session, delete_session, get_match_db_by_id, get_match_player_db, get_user_by_id, create_user, get_user_by_token, get_map_by_id, list_game_maps, create_game_map, get_monster_type_by_id, list_monster_type_dbs, create_monster_type_db, create_match_db, create_match_player_db, update_match_map_id, update_monster_instance_state, update_user_score
+from backend.app.db.repositories import delete_waiting_match_db, create_monster_instance_db, delete_match_player_db, get_monster_instance_db_by_id, list_match_player_dbs_by_match, list_monster_instance_dbs_by_match, list_saved_match_dbs_by_owner, save_monster_instance_state, update_match_end_state, update_match_player_state, update_match_reload_state, update_match_save_state, update_match_start_state, create_user_session, delete_session, get_match_db_by_id, get_match_player_db, get_user_by_id, create_user, get_user_by_token, get_map_by_id, list_game_maps, create_game_map, get_monster_type_by_id, list_monster_type_dbs, create_monster_type_db, create_match_db, create_match_player_db, update_match_map_id, update_monster_instance_state, update_user_score
 from backend.app.core.game_server import GameServer
 from backend.app.models.User import User
 from backend.app.models.map import GameMap
@@ -417,15 +417,11 @@ def quit_match(match_id: str, data: PlayerQuitMatchRequest, db: Session = Depend
         raise HTTPException(status_code=400, detail="Le joueur ne fait pas partie de ce match")
 
     if user_db.user_id == match.owner_user_id:
-        save = match.save_match()
-        if not save:
-            raise HTTPException(status_code=400, detail="le match n'a pas pu être sauvegardé")
-
-        save_match_snapshot_to_db(db, match)
+        
         clear_active_match_for_players(match)
 
         return {
-            "message": "L'admin a quitté la partie. Le match a été sauvegardé.",
+            "message": "L'admin a quitté la partie.",
             "match": match.match_info()
         }
 
@@ -695,9 +691,9 @@ def save_match_snapshot_to_db(db, match):
         is_public=match.is_public,
         max_players=match.max_players,
         map_id=map_id,
-        status=match.status,
+        status="not_finished",
         seed=match.seed,
-        started=match.started,
+        started=False,
         started_at=match.started_at,
         ended_at=match.ended_at,
         end_reason=match.end_reason,
@@ -723,16 +719,12 @@ def save_match_snapshot_to_db(db, match):
             raise HTTPException(status_code=400, detail="le player n'a pas pu être save en db")
         
     for monster in match.monster_instances_by_id.values():
-        updated_monster_instance = update_monster_instance_state(
-            db,
+        saved_monster = save_monster_instance_state(
+            db=db,
             match_id=match.match_id,
-            monster_instance_id= monster.monster_instance_id,
-            x=monster.x,
-            y=monster.y,
-            current_hp=monster.current_hp,
-            current_state=monster.current_state.value
+            monster=monster
         )
-        if updated_monster_instance is None:
+        if saved_monster is None:
             raise HTTPException(status_code=400, detail="le monstre n'a pas pu être save en db")
 
     return True
@@ -751,12 +743,12 @@ def save_match(data: SaveMatchRequest, db:Session = Depends(get_db)):
     if user_db.user_id != match.owner_user_id:
         raise HTTPException(status_code=400, detail="seul l'admin du match peut save")
     
-    save = match.save_match()
-    if not save:
+    saved = match.mark_saved_snapshot()
+    
+    if not saved:
         raise HTTPException(status_code=400, detail="le match n'a pas pu être save")
     
     save_match_snapshot_to_db(db, match)
-    clear_active_match_for_players(match)
 
     return match.match_info()
 
