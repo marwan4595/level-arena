@@ -20,6 +20,7 @@ class GameView(BaseView):
         self.map_renderer = MapRenderer(layout=layout)
         
         self.is_game_menu_open = False
+        self.is_result_overlay_open = False
         
         self.resume_button = Button(
             x=WINDOW_WIDTH // 2 - 100,
@@ -45,11 +46,25 @@ class GameView(BaseView):
             text="Quitter",
             font=self.font_normal
         )
+        self.result_quit_button = Button(
+            x=WINDOW_WIDTH // 2 - 100,
+            y=500,
+            width=200,
+            height=50,
+            text="Quitter",
+            font=self.font_normal
+        )
         
         self.message = ""
         self.controller = GameController(self.app, self)
     
     def handle_event(self, event):
+        if self.is_result_overlay_open:
+            if event.type == pygame.MOUSEBUTTONDOWN:
+                if self.result_quit_button.is_clicked(event.pos):
+                    self.controller.leave_result_screen()
+                    return
+        
         if event.type == pygame.KEYDOWN:
             if event.key == pygame.K_ESCAPE:
                 self.is_game_menu_open = not self.is_game_menu_open
@@ -73,7 +88,11 @@ class GameView(BaseView):
                     return
     
     def update(self, dt):
-        pass
+        match = self.app.session.active_match or {}
+        
+        if match.get("status") == "ended":
+            self.is_result_overlay_open = True
+            self.is_game_menu_open = False
     
     def draw(self, surface):
         title_surface = self.font_title.render("Partie démarrée !", True, (255, 255, 255))
@@ -114,6 +133,9 @@ class GameView(BaseView):
             
         if self.is_game_menu_open:
             self.draw_game_menu(surface)
+        
+        if self.is_result_overlay_open:
+            self.overlay_result(surface)
             
         
     def _draw_text(self, surface, text, y, font=None):
@@ -145,4 +167,39 @@ class GameView(BaseView):
         if is_owner:
             self.save_button.draw(surface)
         self.quit_button.draw(surface)
+        
+    def overlay_result(self, surface):
+        match = self.app.session.active_match or {}
+        
+        overlay = pygame.Surface(surface.get_size(), pygame.SRCALPHA)
+        overlay.fill((0, 0, 0, 150))
+        surface.blit(overlay, (0, 0))
+        
+        resultat = match.get("resultat partie", "Partie terminée")
+        
+        title_surface = self.font_normal.render(resultat, True, (255, 255, 255))
+        title_rect = title_surface.get_rect(center=(WINDOW_WIDTH // 2, 200))
+        surface.blit(title_surface, title_rect)
+        
+        end_reason = match.get("end_reason")
+        self._draw_text(surface, f"fin de partie : {end_reason}", 230, font=self.font_small)
+        
+        players = match.get("players", [])
+        players = sorted(players, key=lambda player: player.get("score", 0), reverse=True)
+
+
+        if not players:
+            self._draw_text(surface, "Aucun score disponible.", 310, font=self.font_small)
+        else:
+            for index, player in enumerate(players):
+                player_id = (
+                    player.get("player_id")
+                )
+                
+                score = player.get("player_score", 0)
+                
+                text = f"{index + 1}. {player_id} - {score} pts"
+                self._draw_text(surface, text, 310 + index * 35, font=self.font_small)
+        
+        self.result_quit_button.draw(surface)
         
