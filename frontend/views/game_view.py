@@ -95,10 +95,6 @@ class GameView(BaseView):
             self.is_game_menu_open = False
     
     def draw(self, surface):
-        title_surface = self.font_title.render("Partie démarrée !", True, (255, 255, 255))
-        title_rect = title_surface.get_rect(center=(WINDOW_WIDTH // 2, 90))
-        surface.blit(title_surface, title_rect)
-        
         match = self.app.session.active_match or {}
         match_id = match.get("match_id", "inconnu")
         self._draw_text(surface, f"ID de la partie : {match_id}", 220)
@@ -125,6 +121,8 @@ class GameView(BaseView):
             center = self.map_renderer.grid_to_pixel_center(surface, grid_x, grid_y)
             
             pygame.draw.circle(surface, (200, 60, 60), center, 14)
+            
+        self.draw_hud(surface, match)
             
         if self.message:
             message_surface = self.font_normal.render(self.message, True, (255, 220, 120))
@@ -202,4 +200,55 @@ class GameView(BaseView):
                 self._draw_text(surface, text, 310 + index * 35, font=self.font_small)
         
         self.result_quit_button.draw(surface)
+        
+    def _get_current_player(self, match):
+        user = self.app.session.user or {}
+        user_id = user.get("user_id")
+        
+        for player in match.get("players", []):
+            if player.get("player_id") == user_id:
+                return player
+        
+        return None
+    
+    def _draw_hud_line(self, surface, text, x, y, font=None):
+        if font is None:
+            font = self.font_small
+        
+        text_surface = font.render(text, True, (255, 255, 255))
+        surface.blit(text_surface, (x, y))
+        
+    def draw_hud(self, surface, match):
+        current_player = self._get_current_player(match)
+        
+        monsters = match.get("monsters", [])
+        alive_monsters = [
+            monster for monster in monsters
+            if monster.get("current_state") != "dead"
+        ]
+        
+        panel_x = 20
+        panel_y = 20
+        panel_width = 260
+        panel_height = 120
+        
+        hud_surface = pygame.Surface((panel_width, panel_height), pygame.SRCALPHA)
+        hud_surface.fill((0, 0, 0, 150))
+        surface.blit(hud_surface, (panel_x, panel_y))
+        
+        text_x = panel_x + 15
+        text_y = panel_y + 15
+        
+        if current_player is None:
+            self._draw_hud_line(surface, "Joueur : inconnu", text_x, text_y)
+            return
+        
+        player_id = current_player.get("player_id")
+        hp = current_player.get("player_hp", 0)
+        score = current_player.get("player_score", 0)
+        
+        self._draw_hud_line(surface, f"Joueur : {player_id}", text_x, text_y)
+        self._draw_hud_line(surface, f"PV : {hp}", text_x, text_y + 28)
+        self._draw_hud_line(surface, f"Score : {score}", text_x, text_y + 56)
+        self._draw_hud_line(surface, f"Monstres : {len(alive_monsters)}/{len(monsters)}", text_x, text_y + 84)
         
