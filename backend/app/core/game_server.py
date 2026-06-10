@@ -275,3 +275,17 @@ class GameServer:
                 return False
         
         return True
+    
+    def update_started_matches_monsters(self):
+        updated_matches = []
+        
+        for match in list(self.matches_by_id.values()): #Le list(...) évite une erreur si matches_by_id change pendant la boucle
+            if match.status != "started":
+                continue
+            
+            updated = match.update_monsters()
+            
+            if updated:
+                updated_matches.append(match)
+                
+        return updated_matches

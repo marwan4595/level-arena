@@ -404,6 +404,8 @@ class Match:
         if self.game_map is None:
             return False
         
+        has_changed = False
+        
         for monster in self.monster_instances_by_id.values():
             if monster.is_dead():
                 continue
@@ -415,16 +417,24 @@ class Match:
         
             if self.is_adjacent(monster, target):
                 monster.current_state = MonsterState.ATTACKING
-                self.damage_player(monster.monster_instance_id, target.player_id)
+                player_damaged = self.damage_player(monster.monster_instance_id, target.player_id)
+                
+                if player_damaged:
+                    has_changed = True
                 
                 if self.status == "ended":
                     return True
             else:
                 monster.current_state = MonsterState.CHASING
-                self.try_move_monster_towards_player(monster, target)
+                moved = self.try_move_monster_towards_player(monster, target)
+                
+                if moved:
+                    has_changed = True
 
-        self.update_match_state()
-        return True
+        if has_changed:
+            self.update_match_state()
+            
+        return has_changed
     
     def free_position_spawns(self):
         list_pos_available_around_spawn = []

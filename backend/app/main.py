@@ -1,6 +1,8 @@
+import asyncio
+
 from fastapi import FastAPI, HTTPException, Depends
 from sqlalchemy.orm import Session
-from backend.app.db.database import get_db
+from backend.app.db.database import SessionLocal, get_db
 from backend.app.db.repositories import delete_waiting_match_db, create_monster_instance_db, delete_match_player_db, get_monster_instance_db_by_id, list_match_player_dbs_by_match, list_monster_instance_dbs_by_match, list_saved_match_dbs_by_owner, save_monster_instance_state, update_match_end_state, update_match_player_state, update_match_reload_state, update_match_save_state, update_match_start_state, create_user_session, delete_session, get_match_db_by_id, get_match_player_db, get_user_by_id, create_user, get_user_by_token, get_map_by_id, list_game_maps, create_game_map, get_monster_type_by_id, list_monster_type_dbs, create_monster_type_db, create_match_db, create_match_player_db, update_match_map_id, update_monster_instance_state, update_user_score
 from backend.app.core.game_server import GameServer
 from backend.app.models.User import User
@@ -26,6 +28,50 @@ Base.metadata.create_all(bind=engine)
 game_server = GameServer()
 
 init_realtime(game_server)
+
+async def monster_tick_loop():
+    try:
+        while True:
+            await asyncio.sleep(1.5)
+            
+            db = SessionLocal()
+            
+            try:
+                update_matches = game_server.update_started_matches_monsters()
+                
+                for match in update_matches:
+                    if match.status == "ended":
+                        sync_ended_match_to_db(db, match)
+                    
+                    await emit_match_state(match.match_id)
+            
+            finally:
+                db.close()
+    except asyncio.CancelledError:
+        pass
+            
+
+monster_tick_task = None
+
+@app.on_event("startup")
+async def start_monster_tick_loop():
+    global monster_tick_task
+    monster_tick_task = asyncio.create_task(monster_tick_loop())
+    
+@app.on_event("shutdown")
+async def stop_monster_tick_loop():
+    global monster_tick_task
+    
+    if monster_tick_task is not None:
+        monster_tick_task.cancel()
+    
+    try:
+        await monster_tick_task
+    except asyncio.CancelledError:
+        pass
+    
+    monster_tick_task = None
+    
 
 def clear_active_match_for_players(match):
     for player in match.players_by_id.values():
