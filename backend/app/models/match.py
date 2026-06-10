@@ -180,6 +180,7 @@ class Match:
             return False
         
         player.move_to(new_x, new_y)
+        
         return True
         
     def is_position_free(self, x, y):
@@ -315,12 +316,21 @@ class Match:
     def get_distance_between(self, monster, player):
         return abs(monster.x - player.x) + abs(monster.y - player.y)
     
+    def is_player_in_monster_detection_range(self, monster, player):
+        detection_range = 3
+        distance = self.get_distance_between(monster, player)
+        
+        return distance <= detection_range
+    
     def get_nearest_alive_player(self, monster):
         nearest_player = None
         nearest_distance = None
         
         for player in self.players_by_id.values():
             if player.is_dead():
+                continue
+            
+            if not self.is_player_in_monster_detection_range(monster, player):
                 continue
             
             distance = self.get_distance_between(monster, player)
@@ -401,13 +411,12 @@ class Match:
             target = self.get_nearest_alive_player(monster)
             monster.current_state = MonsterState.IDLE
             if target is None:
-                self.update_match_state()
-                
-                return True
+                continue
         
             if self.is_adjacent(monster, target):
                 monster.current_state = MonsterState.ATTACKING
                 self.damage_player(monster.monster_instance_id, target.player_id)
+                
                 if self.status == "ended":
                     return True
             else:
