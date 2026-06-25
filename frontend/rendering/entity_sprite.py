@@ -30,7 +30,7 @@ class EntitySprite:
         
         self._load_animations(animation_paths) # charge toutes les animations depuis les PNG
         
-        start_frames = self.animlations[default_action][default_direction] # recupere les frames de départ
+        start_frames = self.animations[default_action][default_direction] # recupere les frames de départ
         self.animated_sprite = AnimatedSprite(start_frames, loop=True) # crée l'animation courante
         
     def _load_animations(self, animation_paths: dict[str, str]) -> None:

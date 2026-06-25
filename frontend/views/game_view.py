@@ -3,6 +3,7 @@ from frontend.controllers.game_controller import GameController
 from frontend.ui.button import Button
 from frontend.views.base_view import BaseView
 from frontend.rendering.map_renderer import MapRenderer
+from frontend.rendering.entity_sprite import EntitySprite
 import pygame
 
 class GameView(BaseView):
@@ -21,6 +22,8 @@ class GameView(BaseView):
         
         self.is_game_menu_open = False
         self.is_result_overlay_open = False
+        
+        self.player_sprites_by_player_id = {} # stocke un sprite animé différent pour chaque player
         
         self.resume_button = Button(
             x=WINDOW_WIDTH // 2 - 100,
@@ -93,6 +96,12 @@ class GameView(BaseView):
         if match.get("status") == "ended":
             self.is_result_overlay_open = True
             self.is_game_menu_open = False
+        
+        players = match.get("players", [])
+        self._cleanup_player_sprites(players)
+            
+        for player_sprite in self.player_sprites_by_player_id.values():
+            player_sprite.update(dt) #fait avancer l'animation de chaque joueur
     
     def draw(self, surface):
         match = self.app.session.active_match or {}
@@ -108,9 +117,11 @@ class GameView(BaseView):
             grid_x = player.get("position_x", 0)
             grid_y = player.get("position_y", 0)
             
-            center = self.map_renderer.grid_to_pixel_center(surface, grid_x, grid_y)
+            center = self.map_renderer.grid_to_pixel_center(surface, grid_x, grid_y) # convertit grille vers pixels
             
-            pygame.draw.circle(surface, (255, 220, 80), center, 16)
+            player_id = player.get("player_id")
+            player_sprite = self._get_player_sprite(player_id) # recupere le sprite lié à ce joueur 
+            player_sprite.draw(surface, center) #dessine le joueur avec son sprite
             
         monsters = match.get("monsters", [])
         
@@ -251,4 +262,30 @@ class GameView(BaseView):
         self._draw_hud_line(surface, f"PV : {hp}", text_x, text_y + 28)
         self._draw_hud_line(surface, f"Score : {score}", text_x, text_y + 56)
         self._draw_hud_line(surface, f"Monstres : {len(alive_monsters)}/{len(monsters)}", text_x, text_y + 84)
+
+    
+    def _create_player_sprite(self) -> EntitySprite:
+        return EntitySprite(
+            animation_paths={
+                "idle": "frontend/assets/vendor/craftpix/player_male/PNG/Sword_Idle/Sword_Idle_full.png",
+                "walk": "frontend/assets/vendor/craftpix/player_male/PNG/Sword_Walk/Sword_Walk_full.png",
+                "attack": "frontend/assets/vendor/craftpix/player_male/PNG/Sword_attack/Sword_attack_full.png",
+            },
+            default_action="idle",
+            default_direction="down",
+            frame_size=64,
+            display_size=64,
+        )
         
+    def _get_player_sprite(self, player_id: str | int) -> EntitySprite:
+        if player_id not in self.player_sprites_by_player_id:
+            self.player_sprites_by_player_id[player_id] = self._create_player_sprite() # crée le sprite si le joueur n'en a pas encore
+            
+        return self.player_sprites_by_player_id[player_id] #retourne le sprite du joueur
+    
+    def _cleanup_player_sprites(self, players: list[dict]) -> None:
+        active_player_ids = {player.get("player_id") for player in players} # récupère les player encore active dans le match
+        
+        for player_id in list(self.player_sprites_by_player_id.keys()):
+            if player_id not in active_player_ids:
+                del self.player_sprites_by_player_id[player_id] #supprime le sprite d'un player qui n'est plus dans la partie
