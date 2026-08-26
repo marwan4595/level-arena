@@ -92,11 +92,20 @@ def waiting_room_matches():
     return client.get("/waiting_room_matches")
 
 
-def create_map(map_id: str, name: str, tmx_path: str):
+DEFAULT_TEST_LAYOUT = [
+    "######",
+    "#S...#",
+    "#....#",
+    "######",
+]
+
+
+def create_map(map_id: str, name: str, tmx_path: str, layout=None):
     return client.post("/create_map", json={
         "map_id": map_id,
         "name": name,
-        "tmx_path": tmx_path
+        "tmx_path": tmx_path,
+        "layout": layout if layout is not None else DEFAULT_TEST_LAYOUT,
     })
 
 
@@ -142,10 +151,9 @@ def move_player(match_id: str, token: str, direction: str):
     })
 
 
-def damage_monster(match_id: str, token: str, monster_instance_id: str):
-    return client.post(f"/damage_monster/{match_id}", json={
-        "token": token,
-        "monster_instance_id": monster_instance_id
+def attack_monsters(match_id: str, token: str):
+    return client.post(f"/attack_monsters/{match_id}", json={
+        "token": token
     })
 
 
@@ -286,8 +294,8 @@ def test_full_flow_victory_with_two_players():
         score_value=100
     ).status_code == 200
 
-    # Spawn monster
-    response = spawn_monster("match_victory", "mt_victory", "mi_victory", 5, 5, "idle")
+    # Spawn monster next to where player 1 will end up (1,2) after moving down
+    response = spawn_monster("match_victory", "mt_victory", "mi_victory", 2, 2, "idle")
     assert response.status_code == 200, response.text
 
     # Start match
@@ -296,11 +304,11 @@ def test_full_flow_victory_with_two_players():
     assert response.json()["status"] == "started"
 
     # Move player 1
-    response = move_player("match_victory", token1, "right")
+    response = move_player("match_victory", token1, "down")
     assert response.status_code == 200, response.text
 
     # Kill monster => victory
-    response = damage_monster("match_victory", token1, "mi_victory")
+    response = attack_monsters("match_victory", token1)
     assert response.status_code == 200, response.text
     data = response.json()
 
@@ -489,7 +497,8 @@ def test_owner_can_save_match():
 
     data = response.json()
     assert data["match_id"] == "match_save"
-    assert data["status"] == "not_finished"
+    # A save mid-game is a snapshot only: the match keeps running (status stays "started").
+    assert data["status"] == "started"
     assert data["is_saved"] is True
     assert data["saved_at"] is not None
     
@@ -593,13 +602,10 @@ def test_owner_can_reload_saved_match():
     assert response.status_code == 200, response.text
     started_at_before_save = response.json()["started_at"]
 
-    # Save match
-    response = client.post("/save_match", json={
-        "match_id": "match_reload",
-        "token": owner_token
-    })
+    # Owner quits the started match => auto-saved as not_finished
+    response = quit_match("match_reload", owner_token)
     assert response.status_code == 200, response.text
-    saved_data = response.json()
+    saved_data = response.json()["match"]
     assert saved_data["status"] == "not_finished"
     assert saved_data["is_saved"] is True
 
@@ -613,7 +619,8 @@ def test_owner_can_reload_saved_match():
     assert data["match_id"] == "match_reload"
     assert data["status"] == "waiting"
     assert data["is_saved"] is False
-    assert data["saved_at"] is None
+    # saved_at is intentionally kept after reload, as a trace of when the save happened.
+    assert data["saved_at"] is not None
     assert data["end_reason"] is None
     assert data["ended_at"] is None
     assert data["started_at"] == started_at_before_save
@@ -646,11 +653,8 @@ def test_non_owner_cannot_reload_saved_match():
     response = start_match("match_reload_forbidden")
     assert response.status_code == 200, response.text
 
-    # Save match
-    response = client.post("/save_match", json={
-        "match_id": "match_reload_forbidden",
-        "token": owner_token
-    })
+    # Owner quits the started match => auto-saved as not_finished
+    response = quit_match("match_reload_forbidden", owner_token)
     assert response.status_code == 200, response.text
 
     # Other user cannot reload it
@@ -675,10 +679,7 @@ def test_reloaded_public_match_appears_in_waiting_room():
     response = start_match("match_reload_wait")
     assert response.status_code == 200, response.text
 
-    response = client.post("/save_match", json={
-        "match_id": "match_reload_wait",
-        "token": token
-    })
+    response = quit_match("match_reload_wait", token)
     assert response.status_code == 200, response.text
 
     response = client.post("/reload_saved_match/match_reload_wait", json={
@@ -719,15 +720,15 @@ def test_auto_victory_clears_active_match_and_allows_new_match():
         "match_auto_victory",
         "mt_auto_victory",
         "mi_auto_victory",
-        5,
-        5,
+        2,
+        1,
         "idle"
     ).status_code == 200
 
     response = start_match("match_auto_victory")
     assert response.status_code == 200, response.text
 
-    response = damage_monster("match_auto_victory", token, "mi_auto_victory")
+    response = attack_monsters("match_auto_victory", token)
     assert response.status_code == 200, response.text
 
     data = response.json()
@@ -866,7 +867,7 @@ def test_list_maps_returns_created_maps():
     data = response.json()
     assert len(data) == 2
 
-    map_ids = [game_map["id"] for game_map in data]
+    map_ids = [game_map["map_id"] for game_map in data]
     assert "map_1" in map_ids
     assert "map_2" in map_ids
 
@@ -881,7 +882,7 @@ def test_get_map_returns_existing_map():
     assert response.status_code == 200, response.text
 
     data = response.json()
-    assert data["id"] == "map_get"
+    assert data["map_id"] == "map_get"
     assert data["name"] == "Map To Get"
     assert data["tmx_path"] == "maps/get.tmx"
 
@@ -951,9 +952,9 @@ def test_seed_demo_data_creates_default_map_and_monster_types():
     assert len(data["created_monster_types"]) == 3
 
     created_map = data["created_maps"][0]
-    assert created_map["id"] == "demo_arena"
+    assert created_map["map_id"] == "demo_arena"
     assert created_map["name"] == "Arène de démonstration"
-    assert created_map["tmx_path"] == "maps/demo_arena.tmx"
+    assert created_map["map_data"]["layout"]
 
     monster_type_ids = [
         monster_type["monster_type_id"]
