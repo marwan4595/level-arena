@@ -1,0 +1,40 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: level_arena
+      POSTGRES_USER: level_arena
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    command: >
+      postgres
+      -c shared_buffers=32MB
+      -c max_connections=20
+      -c work_mem=4MB
+      -c maintenance_work_mem=16MB
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    mem_limit: 180m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U level_arena"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://level_arena:${POSTGRES_PASSWORD}@db:5432/level_arena
+      SQL_ECHO: "false"
+    ports:
+      - "80:8000"
+    mem_limit: 220m
+
+volumes:
+  db_data:
