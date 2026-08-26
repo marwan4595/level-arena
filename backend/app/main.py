@@ -463,8 +463,13 @@ def quit_match(match_id: str, data: PlayerQuitMatchRequest, db: Session = Depend
         raise HTTPException(status_code=400, detail="Le joueur ne fait pas partie de ce match")
 
     if user_db.user_id == match.owner_user_id:
-        
+
+        if match.can_save():
+            match.save_match()
+            save_match_snapshot_to_db(db, match)
+
         clear_active_match_for_players(match)
+        game_server.remove_match(match_id)
 
         return {
             "message": "L'admin a quitté la partie.",
@@ -543,8 +548,27 @@ def create_map(data:CreateMapRequest, db:Session = Depends(get_db)):
     existing_map = get_map_by_id(db, data.map_id)
     if existing_map :
         raise HTTPException(status_code=400, detail="La map existe déjà.")
-    
-    created_map_db = create_game_map(db, data.map_id, data.name, data.tmx_path)
+
+    map_data = None
+    width = None
+    height = None
+    if data.layout:
+        map_data = {
+            "layout": data.layout,
+            "monster_spawns": data.monster_spawns or [],
+        }
+        width = len(data.layout[0]) if data.layout else 0
+        height = len(data.layout)
+
+    created_map_db = create_game_map(
+        db,
+        data.map_id,
+        data.name,
+        data.tmx_path,
+        width=width,
+        height=height,
+        map_data=map_data,
+    )
     return created_map_db.map_info()
 
 @app.get("/list_maps")
