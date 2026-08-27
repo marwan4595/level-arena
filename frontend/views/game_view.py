@@ -4,7 +4,28 @@ from frontend.ui.button import Button
 from frontend.views.base_view import BaseView
 from frontend.rendering.map_renderer import MapRenderer
 from frontend.rendering.entity_sprite import EntitySprite
+from frontend.rendering.slash_effect import SlashEffect
 import pygame
+
+FRAMES_DIR = "frontend/assets/vendor/0x72_dungeon/0x72_DungeonTilesetII_v1.7/frames"
+
+# monster_type (nom renvoyé par le backend, ex "Goblin") -> nom du personnage dans le pack
+MONSTER_SPRITE_NAME_BY_TYPE = {
+    "goblin": "goblin",
+    "orc": "orc_warrior",
+    "slime": "slug",
+}
+
+
+def _frame_paths(name: str, suffix: str, count: int) -> list[str]:
+    """Construit la liste des chemins de frames d'une animation (ex: goblin_idle_anim_f0..f3.png)."""
+    return [f"{FRAMES_DIR}/{name}_{suffix}_anim_f{i}.png" for i in range(count)]
+
+
+MOVE_DURATION = 0.15 # secondes pour glisser visuellement d'une case à l'autre
+HURT_FLASH_DURATION = 0.15 # secondes de flash rouge quand une entité perd des PV
+DEATH_FADE_DURATION = 0.5 # secondes de fondu en transparence à la mort
+
 
 class GameView(BaseView):
     def __init__(self, app):
@@ -24,6 +45,18 @@ class GameView(BaseView):
         self.is_result_overlay_open = False
         
         self.player_sprites_by_player_id = {} # stocke un sprite animé différent pour chaque player
+        self.player_last_position_by_id = {} # dernière position connue de chaque player, pour détecter un déplacement
+        self.player_moves_by_id = {} # glissement visuel en cours de chaque player (voir _display_position)
+        self.player_last_hp_by_id = {} # dernier PV connu de chaque player, pour détecter une blessure
+        self.player_hurt_flash_by_id = {} # temps de flash rouge restant pour chaque player
+        self.player_death_fade_by_id = {} # progression du fondu de mort de chaque player
+        self.monster_sprites_by_id = {} # stocke un sprite animé différent pour chaque monstre
+        self.monster_last_position_by_id = {} # dernière position connue de chaque monstre
+        self.monster_moves_by_id = {} # glissement visuel en cours de chaque monstre
+        self.monster_last_hp_by_id = {} # dernier PV connu de chaque monstre
+        self.monster_hurt_flash_by_id = {} # temps de flash rouge restant pour chaque monstre
+        self.monster_death_fade_by_id = {} # progression du fondu de mort de chaque monstre
+        self.slash_effects = [] # effets de coup (SlashEffect) actuellement affichés
         
         self.resume_button = Button(
             x=WINDOW_WIDTH // 2 - 100,
@@ -99,9 +132,135 @@ class GameView(BaseView):
         
         players = match.get("players", [])
         self._cleanup_player_sprites(players)
-            
-        for player_sprite in self.player_sprites_by_player_id.values():
-            player_sprite.update(dt) #fait avancer l'animation de chaque joueur
+
+        for player in players:
+            player_id = player.get("player_id")
+            grid_x = player.get("position_x", 0)
+            grid_y = player.get("position_y", 0)
+
+            player_sprite = self._get_player_sprite(player_id)
+            self._update_entity_animation_state(
+                player_id, player_sprite, grid_x, grid_y, self.player_last_position_by_id
+            )
+            self._advance_move(player_id, grid_x, grid_y, dt, self.player_moves_by_id)
+            self._update_hurt_flash(
+                player_id, player.get("player_hp", 0), (grid_x, grid_y), dt,
+                self.player_last_hp_by_id, self.player_hurt_flash_by_id,
+            )
+            self._update_death_fade(
+                player_id, not player.get("is_alive", True), dt, self.player_death_fade_by_id
+            )
+            player_sprite.update(dt) #fait avancer l'animation de ce joueur
+
+        monsters = match.get("monsters", [])
+        self._cleanup_monster_sprites(monsters)
+
+        for monster in monsters:
+            monster_id = monster.get("monster_instance_id")
+            grid_x = monster.get("pos_x", 0)
+            grid_y = monster.get("pos_y", 0)
+
+            monster_sprite = self._get_monster_sprite(monster_id, monster.get("monster_type"))
+            self._update_entity_animation_state(
+                monster_id, monster_sprite, grid_x, grid_y, self.monster_last_position_by_id
+            )
+            self._advance_move(monster_id, grid_x, grid_y, dt, self.monster_moves_by_id)
+            self._update_hurt_flash(
+                monster_id, monster.get("current_hp", 0), (grid_x, grid_y), dt,
+                self.monster_last_hp_by_id, self.monster_hurt_flash_by_id,
+            )
+            self._update_death_fade(
+                monster_id, monster.get("current_state") == "dead", dt, self.monster_death_fade_by_id
+            )
+            monster_sprite.update(dt)
+
+        for slash in self.slash_effects:
+            slash.update(dt)
+        self.slash_effects = [slash for slash in self.slash_effects if not slash.is_finished()]
+
+    def _update_hurt_flash(self, entity_id, current_hp, grid_position, dt, last_hp_by_id, flash_by_id):
+        """Démarre un flash rouge + un slash si les PV ont baissé depuis la frame d'avant, et fait s'estomper le flash."""
+        last_hp = last_hp_by_id.get(entity_id)
+        last_hp_by_id[entity_id] = current_hp
+
+        if last_hp is not None and current_hp < last_hp:
+            flash_by_id[entity_id] = HURT_FLASH_DURATION
+            self.slash_effects.append(SlashEffect(grid_position))
+        elif entity_id in flash_by_id:
+            flash_by_id[entity_id] = max(0.0, flash_by_id[entity_id] - dt)
+
+    def _update_death_fade(self, entity_id, is_dead, dt, fade_by_id):
+        """Fait progresser le fondu en transparence une fois l'entité morte (jusqu'à DEATH_FADE_DURATION)."""
+        if not is_dead:
+            return
+
+        fade_by_id[entity_id] = min(DEATH_FADE_DURATION, fade_by_id.get(entity_id, 0.0) + dt)
+
+    def _death_alpha(self, entity_id, fade_by_id) -> int:
+        """Transparence (255 = opaque, 0 = invisible) à appliquer selon le fondu de mort en cours."""
+        if entity_id not in fade_by_id:
+            return 255
+
+        progress = fade_by_id[entity_id] / DEATH_FADE_DURATION
+        return int(255 * (1 - min(progress, 1.0)))
+
+    def _advance_move(self, entity_id, grid_x, grid_y, dt, moves_by_id):
+        """
+        Prépare/avance un glissement visuel vers (grid_x, grid_y) pour cette entité.
+        Utilisé par _display_position() pour dessiner une position intermédiaire au lieu
+        de sauter instantanément d'une case à l'autre.
+        """
+        move = moves_by_id.get(entity_id)
+
+        if move is None or move["to"] != (grid_x, grid_y):
+            # nouvelle case cible : on part de la position affichée actuelle (pas forcément
+            # arrivée si un glissement précédent n'était pas fini), pour ne pas re-sauter
+            start_from = self._display_position(entity_id, moves_by_id) if move else (grid_x, grid_y)
+            move = {"from": start_from, "to": (grid_x, grid_y), "elapsed": 0.0}
+            moves_by_id[entity_id] = move
+
+        move["elapsed"] = min(move["elapsed"] + dt, MOVE_DURATION)
+
+    def _display_position(self, entity_id, moves_by_id) -> tuple[float, float]:
+        """Renvoie la position (grille, en float) à afficher pour cette entité, glissement compris."""
+        move = moves_by_id.get(entity_id)
+
+        if move is None:
+            return (0, 0) # ne devrait pas arriver : _advance_move est toujours appelé avant
+
+        progress = move["elapsed"] / MOVE_DURATION
+        from_x, from_y = move["from"]
+        to_x, to_y = move["to"]
+
+        return (
+            from_x + (to_x - from_x) * progress,
+            from_y + (to_y - from_y) * progress,
+        )
+
+    def _update_entity_animation_state(self, entity_id, sprite, grid_x, grid_y, last_position_by_id):
+        """Compare la position à celle de la frame d'avant pour savoir si l'entité marche ou est idle."""
+        last_position = last_position_by_id.get(entity_id)
+        last_position_by_id[entity_id] = (grid_x, grid_y)
+
+        if last_position is None or last_position == (grid_x, grid_y):
+            sprite.set_animation("idle") # garde la direction précédente
+            return
+
+        direction = self._direction_from_movement(last_position, (grid_x, grid_y))
+        sprite.set_animation("walk", direction)
+
+    def _direction_from_movement(self, from_position, to_position):
+        """Déduit une direction (up/down/left/right) entre deux positions de grille."""
+        from_x, from_y = from_position
+        to_x, to_y = to_position
+
+        if to_x > from_x:
+            return "right"
+        if to_x < from_x:
+            return "left"
+        if to_y > from_y:
+            return "down"
+        return "up"
     
     def draw(self, surface):
         match = self.app.session.active_match or {}
@@ -114,25 +273,40 @@ class GameView(BaseView):
         players = match.get("players", [])
         
         for player in players:
-            grid_x = player.get("position_x", 0)
-            grid_y = player.get("position_y", 0)
-            
-            center = self.map_renderer.grid_to_pixel_center(surface, grid_x, grid_y) # convertit grille vers pixels
-            
             player_id = player.get("player_id")
-            player_sprite = self._get_player_sprite(player_id) # recupere le sprite lié à ce joueur 
-            player_sprite.draw(surface, center) #dessine le joueur avec son sprite
-            
+            display_x, display_y = self._display_position(player_id, self.player_moves_by_id)
+
+            center = self.map_renderer.grid_to_pixel_center(surface, display_x, display_y) # convertit grille vers pixels
+
+            player_sprite = self._get_player_sprite(player_id) # recupere le sprite lié à ce joueur
+            player_sprite.draw(
+                surface,
+                center,
+                alpha=self._death_alpha(player_id, self.player_death_fade_by_id),
+                hurt_flash=self.player_hurt_flash_by_id.get(player_id, 0.0) > 0,
+            )
+
         monsters = match.get("monsters", [])
-        
+
         for monster in monsters:
-            grid_x = monster.get("pos_x", 0)
-            grid_y = monster.get("pos_y", 0)
-            
-            center = self.map_renderer.grid_to_pixel_center(surface, grid_x, grid_y)
-            
-            pygame.draw.circle(surface, (200, 60, 60), center, 14)
-            
+            monster_id = monster.get("monster_instance_id")
+            display_x, display_y = self._display_position(monster_id, self.monster_moves_by_id)
+
+            center = self.map_renderer.grid_to_pixel_center(surface, display_x, display_y)
+
+            monster_sprite = self._get_monster_sprite(monster_id, monster.get("monster_type"))
+            monster_sprite.draw(
+                surface,
+                center,
+                alpha=self._death_alpha(monster_id, self.monster_death_fade_by_id),
+                hurt_flash=self.monster_hurt_flash_by_id.get(monster_id, 0.0) > 0,
+            )
+
+
+        for slash in self.slash_effects:
+            slash_center = self.map_renderer.grid_to_pixel_center(surface, *slash.grid_position)
+            slash.draw(surface, slash_center)
+
         self.draw_hud(surface, match)
             
         if self.message:
@@ -265,27 +439,88 @@ class GameView(BaseView):
 
     
     def _create_player_sprite(self) -> EntitySprite:
+        """Crée un nouveau sprite animé de joueur (knight_m), affiché à la taille d'une case."""
         return EntitySprite(
             animation_paths={
-                "idle": "frontend/assets/vendor/craftpix/player_male/PNG/Sword_Idle/Sword_Idle_full.png",
-                "walk": "frontend/assets/vendor/craftpix/player_male/PNG/Sword_Walk/Sword_Walk_full.png",
-                "attack": "frontend/assets/vendor/craftpix/player_male/PNG/Sword_attack/Sword_attack_full.png",
+                "idle": _frame_paths("knight_m", "idle", 4),
+                "walk": _frame_paths("knight_m", "run", 4),
+                "attack": _frame_paths("knight_m", "hit", 1) * 3, # répétée pour que l'attaque dure assez pour se voir
             },
             default_action="idle",
-            default_direction="down",
-            frame_size=64,
-            display_size=64,
+            display_size=self.map_renderer.TILE_SIZE,
         )
-        
+
     def _get_player_sprite(self, player_id: str | int) -> EntitySprite:
+        """Retourne le sprite du joueur donné, en le créant la première fois."""
         if player_id not in self.player_sprites_by_player_id:
             self.player_sprites_by_player_id[player_id] = self._create_player_sprite() # crée le sprite si le joueur n'en a pas encore
-            
+
         return self.player_sprites_by_player_id[player_id] #retourne le sprite du joueur
-    
+
+    def _prune_stale_entries(self, active_ids: set, *dicts: dict) -> None:
+        """Supprime, dans chacun des dictionnaires donnés, les entrées dont l'id n'est plus actif."""
+        for entity_dict in dicts:
+            for entity_id in list(entity_dict.keys()):
+                if entity_id not in active_ids:
+                    del entity_dict[entity_id]
+
     def _cleanup_player_sprites(self, players: list[dict]) -> None:
+        """Supprime tout l'état mémorisé (sprite, position, PV, flash, fondu) des joueurs qui ont quitté."""
         active_player_ids = {player.get("player_id") for player in players} # récupère les player encore active dans le match
-        
-        for player_id in list(self.player_sprites_by_player_id.keys()):
-            if player_id not in active_player_ids:
-                del self.player_sprites_by_player_id[player_id] #supprime le sprite d'un player qui n'est plus dans la partie
+        self._prune_stale_entries(
+            active_player_ids,
+            self.player_sprites_by_player_id,
+            self.player_last_position_by_id,
+            self.player_moves_by_id,
+            self.player_last_hp_by_id,
+            self.player_hurt_flash_by_id,
+            self.player_death_fade_by_id,
+        )
+
+    def _create_monster_sprite(self, monster_type: str | None) -> EntitySprite:
+        """Crée un sprite animé de monstre selon son type (goblin/orc/slime), affiché à la taille d'une case."""
+        sprite_name = MONSTER_SPRITE_NAME_BY_TYPE.get((monster_type or "").lower(), "goblin")
+
+        if sprite_name == "slug":
+            # le slug n'a qu'une seule animation dans le pack (pas d'idle/run séparés),
+            # nommée directement "slug_anim_fN.png" (pas de suffixe idle/run)
+            frames = [f"{FRAMES_DIR}/slug_anim_f{i}.png" for i in range(4)]
+            animation_paths = {"idle": frames, "walk": frames}
+        else:
+            animation_paths = {
+                "idle": _frame_paths(sprite_name, "idle", 4),
+                "walk": _frame_paths(sprite_name, "run", 4),
+            }
+
+        return EntitySprite(
+            animation_paths=animation_paths,
+            default_action="idle",
+            display_size=self.map_renderer.TILE_SIZE,
+        )
+
+    def _get_monster_sprite(self, monster_id, monster_type: str | None) -> EntitySprite:
+        """Retourne le sprite du monstre donné, en le créant la première fois."""
+        if monster_id not in self.monster_sprites_by_id:
+            self.monster_sprites_by_id[monster_id] = self._create_monster_sprite(monster_type)
+
+        return self.monster_sprites_by_id[monster_id]
+
+    def _cleanup_monster_sprites(self, monsters: list[dict]) -> None:
+        """Supprime tout l'état mémorisé (sprite, position, PV, flash, fondu) des monstres qui ne sont plus là."""
+        active_monster_ids = {monster.get("monster_instance_id") for monster in monsters}
+        self._prune_stale_entries(
+            active_monster_ids,
+            self.monster_sprites_by_id,
+            self.monster_last_position_by_id,
+            self.monster_moves_by_id,
+            self.monster_last_hp_by_id,
+            self.monster_hurt_flash_by_id,
+            self.monster_death_fade_by_id,
+        )
+
+    def trigger_local_attack(self, player_id, direction=None):
+        """Lance l'anim d'attaque tout de suite (avant la réponse serveur), seulement pour le joueur local."""
+        if player_id not in self.player_sprites_by_player_id:
+            return
+
+        self.player_sprites_by_player_id[player_id].set_animation("attack", direction)

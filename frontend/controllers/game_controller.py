@@ -78,6 +78,9 @@ class GameController:
 
         token, match_id = context
 
+        user = self.app.session.user or {}
+        self.view.trigger_local_attack(user.get("user_id")) # feedback visuel immédiat, avant la réponse du serveur
+
         try:
             self.app.api_client.attack_monsters(match_id, token)
         except ApiClientError as error:
