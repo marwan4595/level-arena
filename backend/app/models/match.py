@@ -191,6 +191,8 @@ class Match:
             return False
         
         for monstre in self.monster_instances_by_id.values():
+            if monstre.is_dead():
+                continue # un monstre mort ne bloque plus le passage
             if monstre.x == x and monstre.y == y:
                 return False
         for player in self.players_by_id.values():
