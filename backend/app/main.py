@@ -962,31 +962,52 @@ async def reload_saved_match(match_id: str, data: GetProfilRequest, db: Session 
 
 ############################################################################################################
 
+def _monster_spawns_from_layout(layout):
+    """Repère chaque 'M' du layout et en fait une zone d'apparition (type de monstre choisi au hasard)."""
+    spawns = []
+
+    for y, row in enumerate(layout):
+        for x, tile in enumerate(row):
+            if tile == "M":
+                spawns.append({"x": x, "y": y, "allowed_types": ["goblin", "orc", "slime"]})
+
+    return spawns
+
 @app.post("/seed_demo_data")
 def seed_demo_data(db:Session = Depends(get_db)):
     created_maps = []
     created_monster_types = []
     
+    # niveau 1 dessiné à la main (backend/maps). Plus grand que la fenêtre de jeu ->
+    # nécessite une caméra qui suit le joueur (pas encore faite). Espace = en dehors du
+    # donjon (rien à dessiner). "#" = mur, son orientation (côté, coin) est déduite des
+    # voisins par MapRenderer. "M" = zone d'apparition de monstre (type choisi au hasard
+    # à ce moment-là).
     demo_layout = [
-        "################",
-        "#..............#",
-        "#..............#",
-        "#..............#",
-        "#......S.......#",
-        "#..............#",
-        "#..............#",
-        "#..............#",
-        "#..............#",
-        "################",
+        '                                #########        ',
+        '                          #######.......#        ',
+        '                          #......M......#        ',
+        '                    #######..####.......# #######',
+        '                    #........#  ####.#### #..M..#',
+        '                    #######..#     #.#    #.....#',
+        '                          #..#     #.#    ###.###',
+        '                          #..#     #.#      #.#  ',
+        '                       ####..###  ##.## #####.## ',
+        '                       #.......####...###......# ',
+        '                       #......S................# ',
+        '                 ##### #.......######.####.....# ',
+        '                 #...###.......#....###..#.....# ',
+        '                 #......M......#.........#.....# ',
+        '                 #...###.......#....M....#.....# ',
+        '                 ##### #.......#.........#.....# ',
+        '                       #.......#.........#.....# ',
+        '                       #.......#.........#..M..# ',
+        '                       #.......########.##.....# ',
+        '                       ####....................# ',
+        '                          ###################### ',
     ]
 
-    demo_monster_spawns = [
-        {"x": 2, "y": 2, "allowed_types": ["goblin"]},
-        {"x": 13, "y": 2, "allowed_types": ["orc"]},
-        {"x": 2, "y": 7, "allowed_types": ["slime"]},
-        {"x": 13, "y": 7, "allowed_types": ["goblin", "orc"]},
-        {"x": 7, "y": 8, "allowed_types": ["slime"]},
-    ]
+    demo_monster_spawns = _monster_spawns_from_layout(demo_layout)
 
     demo_map_data = {
         "layout": demo_layout,
@@ -1006,8 +1027,8 @@ def seed_demo_data(db:Session = Depends(get_db)):
         )
         created_maps.append(created_map.map_info())
     else:
-        # la map existe déjà (créée par une session précédente) : on la remet à jour avec
-        # le dernier layout, pour ne pas rester bloqué sur une ancienne version obsolète
+        # la map existe déjà (créée par une session précédente) : remise à jour avec le
+        # dernier layout, pour ne pas rester bloqué sur une ancienne version obsolète
         updated_map = update_game_map_layout(
             db,
             map_id="demo_arena",
