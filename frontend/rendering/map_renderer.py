@@ -1,16 +1,20 @@
 import pygame
+import random
 
-DUNGEON_BASE_PATH = "frontend/assets/vendor/0x72_dungeon/0x72_DungeonTilesetII_v1.7/"
-WALL_TILESET_PATH = DUNGEON_BASE_PATH + "atlas_walls_low-16x16.png"
-FLOOR_TILESET_PATH = DUNGEON_BASE_PATH + "atlas_floor-16x16.png"
-SOURCE_TILE_SIZE = 16
+DUNGEON_ASSETS_FOLDER = "frontend/assets/vendor/0x72_dungeon/0x72_DungeonTilesetII_v1.7/"
+FLOOR_TILESHEET_FILE = DUNGEON_ASSETS_FOLDER + "atlas_floor-16x16.png" # grille de toutes les tuiles de sol
+TILE_SIZE_IN_FILE = 16 # taille (en pixels) d'UNE tuile dans le fichier ci-dessus, avant agrandissement
 
-HORIZONTAL_WALL_TILE_POSITION = (2, 3) # mur du haut/bas (texture de briques "de face")
-VERTICAL_WALL_TILE_POSITION = (0, 1) # mur de gauche/droite (colonne verticale)
+WALL_CHARACTERS = {"#"} # tout "#" est un mur ; l'orientation (côté, coin) est déduite des voisins
+
+# On dessine nos propres briques, en une seule couleur unie, pour que
+# ça reste cohérent peu importe la rotation.
+WALL_BASE_COLOR = (90, 74, 68)
+WALL_MORTAR_COLOR = (58, 46, 42) # lignes entre les briques, juste pour la texture
 
 # plusieurs variantes de sol (texture de terre battue légèrement différente à chaque
 # fois) pour éviter d'avoir la même tuile partout, sans que ce soit visible/étrange
-FLOOR_VARIANT_POSITIONS = [(0, 0), (2, 0), (0, 1), (2, 1)] # (colonne, ligne) dans atlas_floor-16x16.png
+FLOOR_TILE_POSITIONS = [(0, 0), (2, 0), (0, 1), (2, 1)] # (colonne, ligne) de chaque variante dans le fichier de sol
 
 class MapRenderer:
     TILE_SIZE = 48
@@ -25,52 +29,87 @@ class MapRenderer:
         self._load_tiles()
 
     def _load_tiles(self) -> None:
-        # charge les tilesets une seule fois et prépare les images pour chaque type de tuile de la grille
-        wall_tileset = pygame.image.load(WALL_TILESET_PATH).convert_alpha()
-        floor_tileset = pygame.image.load(FLOOR_TILESET_PATH).convert_alpha()
+        # charge le fichier de sol une seule fois ; les murs sont dessinés en code (voir _draw_brick_wall_tile)
+        floor_tilesheet = pygame.image.load(FLOOR_TILESHEET_FILE).convert_alpha()
 
-        self.horizontal_wall_tile = self._extract_and_scale_tile(wall_tileset, HORIZONTAL_WALL_TILE_POSITION)
-        self.vertical_wall_tile = self._extract_and_scale_tile(wall_tileset, VERTICAL_WALL_TILE_POSITION)
-        self.floor_variants = [
-            self._extract_and_scale_tile(floor_tileset, position)
-            for position in FLOOR_VARIANT_POSITIONS
+        self.wall_tile_top_bottom = self._draw_brick_wall_tile()
+        self.wall_tile_left_side = pygame.transform.rotate(self.wall_tile_top_bottom, 90)
+        self.wall_tile_right_side = pygame.transform.flip(self.wall_tile_left_side, True, False)
+
+        self.floor_tile_variants = [
+            self._extract_and_scale_tile(floor_tilesheet, position)
+            for position in FLOOR_TILE_POSITIONS
         ]
+
+    def _draw_brick_wall_tile(self) -> pygame.Surface:
+        """Dessine une tuile de mur en briques unies (une seule couleur, sans dégradé de lumière), avec fissures."""
+        tile = pygame.Surface((self.TILE_SIZE, self.TILE_SIZE))
+        tile.fill(WALL_BASE_COLOR)
+        rng = random.Random(1) # seed fixe -> texture stable d'un lancement à l'autre
+        brick_height = self.TILE_SIZE // 4
+        brick_width = self.TILE_SIZE // 2
+        for row in range(self.TILE_SIZE // brick_height + 1):
+            y = row * brick_height
+            pygame.draw.line(tile, WALL_MORTAR_COLOR, (0, y), (self.TILE_SIZE, y), 2)
+            offset = brick_width // 2 if row % 2 else 0 # un rang sur deux est décalé, comme de vraies briques
+            x = offset
+            while x < self.TILE_SIZE:
+                pygame.draw.line(tile, WALL_MORTAR_COLOR, (x, y), (x, y + brick_height), 2)
+                self._draw_brick_crack(tile, rng, x, y, brick_width, brick_height)
+                x += brick_width
+        return tile
+
+    def _draw_brick_crack(self, tile, rng, brick_x, brick_y, brick_width, brick_height) -> None:
+        """Fissure aléatoire (une brique sur deux environ), pour casser l'aspect trop lisse d'une couleur plate."""
+        if rng.random() > 0.5:
+            return
+        start_x = brick_x + rng.randint(2, brick_width - 2)
+        start_y = brick_y + rng.randint(1, brick_height - 2)
+        end_x = start_x + rng.randint(-3, 3)
+        end_y = start_y + rng.randint(2, 4)
+        pygame.draw.line(tile, WALL_MORTAR_COLOR, (start_x, start_y), (end_x, end_y), 1)
 
     def _floor_variant(self, row_index: int, column_index: int) -> pygame.Surface:
         # variante déterministe selon la position, pour éviter d'avoir la même tuile partout
-        index = (row_index * 11 + column_index * 5) % len(self.floor_variants)
-        return self.floor_variants[index]
+        index = (row_index * 11 + column_index * 5) % len(self.floor_tile_variants)
+        return self.floor_tile_variants[index]
 
     def _wall_tile(self, row_index: int, column_index: int) -> pygame.Surface:
         """
-        Choisit la tuile de mur verticale ou horizontale en regardant les cases voisines
-        (pas juste le bord de la carte) : ça marche pour n'importe quelle forme de donjon,
-        pas seulement un simple rectangle.
+        Choisit l'orientation de la tuile de mur (haut/bas ou gauche/droite) en regardant les
+        cases voisines. Même brique unie partout, donc pas de tuile de coin séparée à gérer.
         """
-        if self._is_wall(row_index - 1, column_index) or self._is_wall(row_index + 1, column_index):
-            return self.vertical_wall_tile # un mur au-dessus ou en-dessous -> ce mur continue verticalement
+        wall_above = self._is_wall(row_index - 1, column_index)
+        wall_below = self._is_wall(row_index + 1, column_index)
+        wall_right = self._is_wall(row_index, column_index + 1)
 
-        return self.horizontal_wall_tile
+        if not (wall_above or wall_below):
+            return self.wall_tile_top_bottom
+
+        if not wall_right:
+            return self.wall_tile_left_side # le sol est à droite -> ce mur est le côté gauche de la salle
+
+        return self.wall_tile_right_side # sinon (sol à gauche, ou mur épais) -> côté droit
 
     def _is_wall(self, row_index: int, column_index: int) -> bool:
-        """True si la case donnée existe et contient un mur ('#')."""
+        """True si la case donnée existe et contient un mur."""
         if row_index < 0 or row_index >= self.rows:
             return False
         if column_index < 0 or column_index >= self.columns:
             return False
 
-        return self.layout[row_index][column_index] == "#"
+        return self.layout[row_index][column_index] in WALL_CHARACTERS
 
-    def _extract_and_scale_tile(self, tileset: pygame.Surface, position: tuple[int, int]) -> pygame.Surface:
+    def _extract_and_scale_tile(self, tilesheet: pygame.Surface, position: tuple[int, int]) -> pygame.Surface:
         # découpe une tuile 16x16 à la position donnée, puis l'agrandit à TILE_SIZE (48x48)
         column, row = position
         source_rect = pygame.Rect(
-            column * SOURCE_TILE_SIZE,
-            row * SOURCE_TILE_SIZE,
-            SOURCE_TILE_SIZE,
-            SOURCE_TILE_SIZE,
+            column * TILE_SIZE_IN_FILE,
+            row * TILE_SIZE_IN_FILE,
+            TILE_SIZE_IN_FILE,
+            TILE_SIZE_IN_FILE,
         )
-        tile = tileset.subsurface(source_rect).copy()
+        tile = tilesheet.subsurface(source_rect).copy()
         return pygame.transform.scale(tile, (self.TILE_SIZE, self.TILE_SIZE))
 
     def draw(self, surface):
@@ -82,23 +121,20 @@ class MapRenderer:
         
         for row_index, row in enumerate(self.layout):
             for column_index, tile in enumerate(row):
+                if tile == " ":
+                    continue # espace = en dehors du donjon, rien à dessiner ici
+
                 # calcule la position en pixels de la tuile
                 x = offset_x + column_index * self.TILE_SIZE
                 y = offset_y + row_index * self.TILE_SIZE
-                
-                if tile in (".", "S"):
-                    tile_image = self._floor_variant(row_index, column_index)
-                elif tile == "#":
-                    tile_image = self._wall_tile(row_index, column_index)
-                else:
-                    tile_image = None
 
-                tile_rect = pygame.Rect(x, y, self.TILE_SIZE, self.TILE_SIZE)
+                surface.blit(self._floor_variant(row_index, column_index), (x, y))
 
-                if tile_image is not None:
-                    surface.blit(tile_image, (x, y))
-                else:
-                    # caractère de tuile inconnu : on le signale en magenta plutôt que de planter
+                if tile in WALL_CHARACTERS:
+                    surface.blit(self._wall_tile(row_index, column_index), (x, y))
+                elif tile not in (".", "S", "M"):
+                    # caractère de tuile inconnu : signalé en magenta plutôt qu'un crash
+                    tile_rect = pygame.Rect(x, y, self.TILE_SIZE, self.TILE_SIZE)
                     pygame.draw.rect(surface, (255, 0, 255), tile_rect)
     
     # donne une position de la case dans la grille et retourne une position en pixels du centre de cette case          
