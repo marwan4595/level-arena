@@ -2,7 +2,7 @@ import pygame
 
 from frontend.config import WINDOW_WIDTH, WINDOW_HEIGHT, FPS, APP_TITLE
 from frontend.app.screen_manager import ScreenManager
-from frontend.services.api_client import ApiClient
+from frontend.services.api_client import ApiClient, ApiClientError
 from frontend.models.client_session import ClientSession
 from frontend.services.realtime_client import RealTimeClient
 
@@ -31,6 +31,7 @@ class GameApp:
             
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
+                    self._quit_active_match()
                     self.running = False
                 else:
                     self.screen_manager.handle_event(event)
@@ -42,5 +43,18 @@ class GameApp:
             self.screen_manager.draw(self.window)
             
             pygame.display.flip()
-            
+
         pygame.quit()
+
+    def _quit_active_match(self) -> None:
+        """Prévient le serveur en quittant la fenêtre (croix Windows), sinon le serveur nous croit encore en jeu."""
+        token = self.session.token
+        match = self.session.active_match
+
+        if not token or match is None:
+            return
+
+        try:
+            self.api_client.quit_match(match.get("match_id"), token)
+        except ApiClientError:
+            pass # la fenêtre se ferme de toute façon, pas la peine de bloquer dessus
