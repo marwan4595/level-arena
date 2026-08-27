@@ -1,90 +1,98 @@
 import pygame
 
 from frontend.rendering.animated_sprite import AnimatedSprite
-from frontend.rendering.sprite_sheet import SpriteSheet
+
 
 class EntitySprite:
     """
-    -> charge les animations idle/walk/attack
-    -> les range par direction
-    -> choisit quelle animation jouer
-    -> dessine la frame actuelle
+    Sprite animé d'un personnage/monstre (pack 0x72 : chaque frame est un
+    fichier PNG séparé, pas une feuille découpée par direction). Gauche/droite
+    est simulé en retournant l'image horizontalement ; haut/bas ne changent
+    pas le sens du sprite (le pack n'a pas d'art dédié pour ça).
     """
-    
-    
-    LOOPING_ACTIONS = {"idle", "walk"} #action qui tournent en boucle
-    
+
+    LOOPING_ACTIONS = {"idle", "walk"} # action qui tournent en boucle
+
     def __init__(
         self,
-        animation_paths: dict[str, str],
+        animation_paths: dict[str, list[str]],
         default_action: str = "idle",
-        default_direction: str = "down",
-        frame_size: int = 64,
         display_size: int = 64,
     ):
-        self.animations = {} # stocke les frames par action et par direction
-        self.current_action = default_action # action actuellement jouée
-        self.current_direction = default_direction # direction actuellement affichée 
-        self.frame_size = frame_size # taille d'une frame dans l'image source
-        self.display_size = display_size # taille d'affichage dans le jeu
-        
-        self._load_animations(animation_paths) # charge toutes les animations depuis les PNG
-        
-        start_frames = self.animations[default_action][default_direction] # recupere les frames de départ
-        self.animated_sprite = AnimatedSprite(start_frames, loop=True) # crée l'animation courante
-        
-    def _load_animations(self, animation_paths: dict[str, str]) -> None:
-        for action, image_path in animation_paths.items():
-            sprite_sheet = SpriteSheet(image_path, self.frame_size, self.frame_size) # decoupe le PNG en frames
-            
-            self.animations[action] = { #prépare les directions pour cette action
-                "down": self._prepare_frames(sprite_sheet.get_direction_frames("down")),
-                "left": self._prepare_frames(sprite_sheet.get_direction_frames("left")),
-                "right": self._prepare_frames(sprite_sheet.get_direction_frames("right")),
-                "up": self._prepare_frames(sprite_sheet.get_direction_frames("up")),
-            }
-    
-    def _prepare_frames(self, frames: list[pygame.Surface]) -> list[pygame.Surface]:
-        if self.display_size == self.frame_size:
-            return frames # garde les frames originales si la taille d'affichage est la meme
-        
-        return [
-            pygame.transforme.scale(frame, (self.display_size, self.display_size)) #redimensionne la frame
-            for frame in frames
-        ]
-    
+        """
+        animation_paths : { "idle": [chemin_f0, chemin_f1, ...], "walk": [...], ... }
+        Charge et redimensionne toutes les frames à la création.
+        """
+        self.display_size = display_size
+        self.frames_by_action = self._load_animations(animation_paths)
+
+        self.current_action = default_action
+        self.facing_left = False
+        self.animated_sprite = AnimatedSprite(self.frames_by_action[default_action], loop=True)
+
+    def _load_animations(self, animation_paths: dict[str, list[str]]) -> dict[str, list[pygame.Surface]]:
+        """Charge et redimensionne les frames de chaque action à partir de fichiers individuels."""
+        return {
+            action: [self._load_frame(path) for path in paths]
+            for action, paths in animation_paths.items()
+        }
+
+    def _load_frame(self, path: str) -> pygame.Surface:
+        """Charge une image de frame et la redimensionne à la taille d'affichage."""
+        frame = pygame.image.load(path).convert_alpha()
+        return pygame.transform.scale(frame, (self.display_size, self.display_size))
+
     def update(self, dt: float) -> None:
-        self.animated_sprite.update(dt) # fait avancer l'animation dans le temps
-        
+        """Fait avancer l'animation, et repasse en idle une fois qu'une action non bouclée est finie."""
+        self.animated_sprite.update(dt)
+
         if self.current_action in self.LOOPING_ACTIONS:
-            return # idle/walk/run ne doivent pas revenir automatiquement à idle
-        
+            return # idle/walk ne doivent pas revenir automatiquement à idle
+
         if self.animated_sprite.is_finished():
-            self.set_animation("idle", self.current_direction) # revient à idle apres attack/hurt/death
-            
+            self.set_animation("idle")
+
     def set_animation(self, action: str, direction: str | None = None) -> None:
-        direction = direction or self.current_direction # garde la direction actuelle si aucune direction n'est donnée
-        
-        if action == self.current_action and direction == self.current_direction:
-            return # évite de relancer la meme animation à chaque update
-        
-        if action not in self.animations:
+        """Change l'action jouée. direction="left"/"right" retourne le sprite ; "up"/"down" ne changent rien."""
+        if direction == "left":
+            self.facing_left = True
+        elif direction == "right":
+            self.facing_left = False
+
+        if action == self.current_action:
+            return
+
+        if action not in self.frames_by_action:
             raise ValueError(f"Animation inconnue : {action}")
-        
-        if direction not in self.animations[action]:
-            raise ValueError(f"Direction inconnue : {direction}")
-        
-        self.current_action = action # memorise la nouvelle action
-        self.current_direction = direction # memorise la nouvelle direction
-        
-        frames = self.animations[action][direction] # récupere les frames de la nouvelle animation
-        loop = action in self.LOOPING_ACTIONS # idle/walk/run bouclent, attack/death on
-        
-        self.animated_sprite.set_animation(frames, loop=loop, reset=True) # lance la nouvelle animation
-        
-    def draw(self, surface: pygame.Surface, center_position: tuple[int, int]) -> None:
-        frame = self.animated_sprite.get_current_frame() # recupere l'image actuelle
-        rect = frame.get_rect(center=center_position) # centre l'image sur la case de la map
-        
-        surface.blit(frame, rect) #dessine l'image actuelle à l'ecran
-            
+
+        self.current_action = action
+        loop = action in self.LOOPING_ACTIONS
+        self.animated_sprite.set_animation(self.frames_by_action[action], loop=loop, reset=True)
+
+    def draw(
+        self,
+        surface: pygame.Surface,
+        center_position: tuple[int, int],
+        alpha: int = 255,
+        hurt_flash: bool = False,
+    ) -> None:
+        """
+        Dessine la frame actuelle (retournée si à gauche). alpha (0-255) sert au fondu de
+        mort, hurt_flash ajoute un flash rouge bref (pas de sprite "blessé" dans le pack).
+        """
+        frame = self.animated_sprite.get_current_frame()
+
+        if self.facing_left:
+            frame = pygame.transform.flip(frame, True, False)
+
+        if hurt_flash or alpha < 255:
+            frame = frame.copy() # copie pour ne pas modifier la frame originale mémorisée
+
+        if hurt_flash:
+            frame.fill((180, 40, 40, 0), special_flags=pygame.BLEND_RGB_ADD)
+
+        if alpha < 255:
+            frame.set_alpha(alpha)
+
+        rect = frame.get_rect(center=center_position)
+        surface.blit(frame, rect)
