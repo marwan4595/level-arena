@@ -4,7 +4,7 @@ class AnimatedSprite:
     """
     gère l'animation d'un sprite à partir d'une liste de frames
     
-    recoit une liste de surfaces pygame deja decoupé par SpriteSheet
+    recoit une liste de surfaces pygame déjà chargées (peu importe leur source)
     """
     def __init__(
         self,
@@ -12,6 +12,10 @@ class AnimatedSprite:
         frame_duration: float = 0.12,
         loop: bool = True,
     ):
+        """
+        Crée une animation à partir d'une liste de frames déjà découpées.
+        frame_duration = temps d'affichage de chaque frame en secondes.
+        """
         if not frames:
             raise ValueError("une animation doit contenir au moins une frame.")
         
@@ -24,12 +28,23 @@ class AnimatedSprite:
         self.finished = False # indique si une animation non bouclée est terminée
         
     def update(self, dt: float) -> None:
+        """
+        Fait avancer le temps de l'animation, appelée à chaque frame du jeu.
+        Change de frame quand frame_duration est dépassé.
+        """
         if self.finished:
             return # si l'animation est terminée, on ne le fait plus avancer
-        
+
         if len(self.frames) == 1:
-            return # s'il n'y a qu'une seule image, il y a rien à animer
-        
+            # rien à faire défiler, mais une animation non bouclée (ex: attaque à 1 frame)
+            # doit quand même finir par se terminer après frame_duration, sinon elle reste
+            # bloquée pour toujours et ne revient jamais à idle
+            if not self.loop:
+                self.elapsed_time += dt
+                if self.elapsed_time >= self.frame_duration:
+                    self.finished = True
+            return
+
         self.elapsed_time += dt # ajoute le temps ecoulé depuis la dernière frame du jeu
         
         while self.elapsed_time >= self.frame_duration:
@@ -37,9 +52,11 @@ class AnimatedSprite:
             self._go_to_next_frame() # passe à la frame suivante
     
     def get_current_frame(self) -> pygame.Surface:
+        """Retourne l'image à afficher pour cette frame."""
         return self.frames[self.current_frame_index] # retourne l'image actuelement affichée
-    
+
     def reset(self) -> None:
+        """Remet l'animation à zéro (première frame, chrono remis à zéro)."""
         self.current_frame_index = 0 # revient à la premiére frame de l'animation
         self.elapsed_time = 0.0 # remet le compteur de temps à zero
         self.finished = False # l'animation n'est plus considérée comme terminée 
@@ -51,6 +68,10 @@ class AnimatedSprite:
         loop: bool = True,
         reset: bool = True,
     ) -> None:
+        """
+        Remplace l'animation en cours par une nouvelle (nouvelles frames).
+        reset=True pour repartir de la première frame, False pour continuer où on en était.
+        """
         if not frames:
             raise ValueError("une animation doit contenir au moins une frame")
         
@@ -64,9 +85,11 @@ class AnimatedSprite:
             self.reset() # recommence l'animation depuis le debut
         
     def is_finished(self) -> bool:
+        """True si une animation non-bouclée (attack, death...) est arrivée à sa dernière frame."""
         return self.finished # permet de savoir si une animation non-bouclée est terminée
-    
+
     def _go_to_next_frame(self) -> None:
+        """Passe à la frame suivante, et gère la fin de l'animation (boucle ou arrêt)."""
         self.current_frame_index += 1 # avance vers la frame suivante
         
         if self.current_frame_index < len(self.frames):
