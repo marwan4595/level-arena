@@ -79,7 +79,21 @@ def create_game_map(
     db.add(game_map)
     db.commit()
     db.refresh(game_map)
-    
+
+    return game_map
+
+def update_game_map_layout(db, map_id, width, height, map_data):
+    game_map = db.query(GameMapDb).filter(GameMapDb.map_id == map_id).first()
+    if game_map is None:
+        return None
+
+    game_map.width = width
+    game_map.height = height
+    game_map.map_data = map_data
+
+    db.commit()
+    db.refresh(game_map)
+
     return game_map
 ##########################################################################
 

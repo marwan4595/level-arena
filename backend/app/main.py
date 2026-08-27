@@ -3,7 +3,7 @@ import asyncio
 from fastapi import FastAPI, HTTPException, Depends
 from sqlalchemy.orm import Session
 from backend.app.db.database import SessionLocal, get_db
-from backend.app.db.repositories import delete_waiting_match_db, create_monster_instance_db, delete_match_player_db, get_monster_instance_db_by_id, list_match_player_dbs_by_match, list_monster_instance_dbs_by_match, list_saved_match_dbs_by_owner, save_monster_instance_state, update_match_end_state, update_match_player_state, update_match_reload_state, update_match_save_state, update_match_start_state, create_user_session, delete_session, get_match_db_by_id, get_match_player_db, get_user_by_id, create_user, get_user_by_token, get_map_by_id, list_game_maps, create_game_map, get_monster_type_by_id, list_monster_type_dbs, create_monster_type_db, create_match_db, create_match_player_db, update_match_map_id, update_monster_instance_state, update_user_score
+from backend.app.db.repositories import delete_waiting_match_db, create_monster_instance_db, delete_match_player_db, get_monster_instance_db_by_id, list_match_player_dbs_by_match, list_monster_instance_dbs_by_match, list_saved_match_dbs_by_owner, save_monster_instance_state, update_match_end_state, update_match_player_state, update_match_reload_state, update_match_save_state, update_match_start_state, create_user_session, delete_session, get_match_db_by_id, get_match_player_db, get_user_by_id, create_user, get_user_by_token, get_map_by_id, list_game_maps, create_game_map, update_game_map_layout, get_monster_type_by_id, list_monster_type_dbs, create_monster_type_db, create_match_db, create_match_player_db, update_match_map_id, update_monster_instance_state, update_user_score
 from backend.app.core.game_server import GameServer
 from backend.app.models.User import User
 from backend.app.models.map import GameMap
@@ -967,35 +967,35 @@ def seed_demo_data(db:Session = Depends(get_db)):
     created_maps = []
     created_monster_types = []
     
+    demo_layout = [
+        "################",
+        "#..............#",
+        "#..............#",
+        "#..............#",
+        "#......S.......#",
+        "#..............#",
+        "#..............#",
+        "#..............#",
+        "#..............#",
+        "################",
+    ]
+
+    demo_monster_spawns = [
+        {"x": 2, "y": 2, "allowed_types": ["goblin"]},
+        {"x": 13, "y": 2, "allowed_types": ["orc"]},
+        {"x": 2, "y": 7, "allowed_types": ["slime"]},
+        {"x": 13, "y": 7, "allowed_types": ["goblin", "orc"]},
+        {"x": 7, "y": 8, "allowed_types": ["slime"]},
+    ]
+
+    demo_map_data = {
+        "layout": demo_layout,
+        "monster_spawns": demo_monster_spawns
+    }
+
     existing_map_demo = get_map_by_id(db, "demo_arena")
-    if existing_map_demo is None :
-        demo_layout = [
-            "##########",
-            "#........#",
-            "#...S....#",
-            "#........#",
-            "##########",
-        ]
-        
-        demo_monster_spawns = [
-            {
-                "x": 2,
-                "y": 1,
-                "allowed_types": ["goblin", "slime"]
-            },
-            {
-                "x": 7,
-                "y": 3,
-                "allowed_types": ["orc"]
-            }
-        ]
-        
-        demo_map_data = {
-            "layout": demo_layout,
-            "monster_spawns": demo_monster_spawns
-        }
-        
-        existing_map = create_game_map(
+    if existing_map_demo is None:
+        created_map = create_game_map(
             db=db,
             map_id="demo_arena",
             name="Arène de démonstration",
@@ -1004,7 +1004,18 @@ def seed_demo_data(db:Session = Depends(get_db)):
             height=len(demo_layout),
             map_data=demo_map_data
         )
-        created_maps.append(existing_map.map_info())
+        created_maps.append(created_map.map_info())
+    else:
+        # la map existe déjà (créée par une session précédente) : on la remet à jour avec
+        # le dernier layout, pour ne pas rester bloqué sur une ancienne version obsolète
+        updated_map = update_game_map_layout(
+            db,
+            map_id="demo_arena",
+            width=len(demo_layout[0]),
+            height=len(demo_layout),
+            map_data=demo_map_data
+        )
+        created_maps.append(updated_map.map_info())
     
     demo_monster_types = {
         "goblin": ("Goblin", 30, 5, 1.0, 50),
