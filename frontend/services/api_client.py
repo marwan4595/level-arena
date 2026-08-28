@@ -110,3 +110,13 @@ class ApiClient:
         return self.post(f"/quit_match/{match_id}", {
             "token": token
         })
+        
+    def list_saved_matches(self, token):
+        return self.post("/list_saved_matches", {
+            "token": token
+        })
+        
+    def reload_saved_match(self, match_id, token):
+        return self.post(f"/reload_saved_match/{match_id}", {
+            "token": token
+        })
