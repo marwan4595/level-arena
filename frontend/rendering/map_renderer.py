@@ -112,9 +112,7 @@ class MapRenderer:
         tile = tilesheet.subsurface(source_rect).copy()
         return pygame.transform.scale(tile, (self.TILE_SIZE, self.TILE_SIZE))
 
-    def draw(self, surface):
-        offset_x = (surface.get_width() - self.width) // 2 # centre la map horizontalement dans la fenêtre
-        offset_y = 130
+    def draw(self, surface, camera_x, camera_y):
         
         if not self.layout:
             return
@@ -124,9 +122,9 @@ class MapRenderer:
                 if tile == " ":
                     continue # espace = en dehors du donjon, rien à dessiner ici
 
-                # calcule la position en pixels de la tuile
-                x = offset_x + column_index * self.TILE_SIZE
-                y = offset_y + row_index * self.TILE_SIZE
+                # calcule la position en pixels de la tuile par rapport au joueur
+                x = (column_index * self.TILE_SIZE) - camera_x + surface.get_width()//2
+                y = (row_index * self.TILE_SIZE) - camera_y + surface.get_height()//2
 
                 surface.blit(self._floor_variant(row_index, column_index), (x, y))
 
@@ -138,12 +136,10 @@ class MapRenderer:
                     pygame.draw.rect(surface, (255, 0, 255), tile_rect)
     
     # donne une position de la case dans la grille et retourne une position en pixels du centre de cette case          
-    def grid_to_pixel_center(self, surface, grid_x, grid_y):
-        offset_x = (surface.get_width() - self.width) // 2
-        offset_y = 130
+    def grid_to_pixel_center(self, surface, grid_x, grid_y, camera_x, camera_y):
         
-        pixel_x = offset_x + grid_x * self.TILE_SIZE + self.TILE_SIZE // 2 # + self.TILE_SIZE // 2 pour le dessiner au centre de la case
-        pixel_y = offset_y + grid_y * self.TILE_SIZE + self.TILE_SIZE // 2
+        pixel_x = (grid_x * self.TILE_SIZE) - camera_x + surface.get_width()//2 + self.TILE_SIZE // 2 # + self.TILE_SIZE // 2 pour le dessiner au centre de la case
+        pixel_y = (grid_y * self.TILE_SIZE) - camera_y + surface.get_height()//2 + self.TILE_SIZE // 2
         
         return pixel_x, pixel_y
         

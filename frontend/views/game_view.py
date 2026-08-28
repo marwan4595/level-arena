@@ -264,11 +264,19 @@ class GameView(BaseView):
     
     def draw(self, surface):
         match = self.app.session.active_match or {}
-        match_id = match.get("match_id", "inconnu")
-        self._draw_text(surface, f"ID de la partie : {match_id}", 220)
+        
+        player = self._get_current_player(match)
+        if player is None:
+            return
+        
+        # position du joueur en pixels (sans décalage écran) : sert de référence pour recentrer
+        # la map et les entités autour de lui, la map étant plus grande que la fenêtre
+        displayX, displayY = self._display_position(player.get("player_id"), self.player_moves_by_id)
+        camera_x = displayX * self.map_renderer.TILE_SIZE
+        camera_y = displayY * self.map_renderer.TILE_SIZE
 
         
-        self.map_renderer.draw(surface)
+        self.map_renderer.draw(surface, camera_x, camera_y)
         
         players = match.get("players", [])
         
@@ -276,7 +284,7 @@ class GameView(BaseView):
             player_id = player.get("player_id")
             display_x, display_y = self._display_position(player_id, self.player_moves_by_id)
 
-            center = self.map_renderer.grid_to_pixel_center(surface, display_x, display_y) # convertit grille vers pixels
+            center = self.map_renderer.grid_to_pixel_center(surface, display_x, display_y, camera_x, camera_y) # convertit grille vers pixels
 
             player_sprite = self._get_player_sprite(player_id) # recupere le sprite lié à ce joueur
             player_sprite.draw(
@@ -292,7 +300,7 @@ class GameView(BaseView):
             monster_id = monster.get("monster_instance_id")
             display_x, display_y = self._display_position(monster_id, self.monster_moves_by_id)
 
-            center = self.map_renderer.grid_to_pixel_center(surface, display_x, display_y)
+            center = self.map_renderer.grid_to_pixel_center(surface, display_x, display_y, camera_x, camera_y)
 
             monster_sprite = self._get_monster_sprite(monster_id, monster.get("monster_type"))
             monster_sprite.draw(
@@ -304,7 +312,7 @@ class GameView(BaseView):
 
 
         for slash in self.slash_effects:
-            slash_center = self.map_renderer.grid_to_pixel_center(surface, *slash.grid_position)
+            slash_center = self.map_renderer.grid_to_pixel_center(surface, *slash.grid_position, camera_x, camera_y)
             slash.draw(surface, slash_center)
 
         self.draw_hud(surface, match)
