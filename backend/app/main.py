@@ -281,11 +281,11 @@ async def start_match(match_id, db:Session = Depends(get_db)):
     if not game_started:
         raise HTTPException(status_code=400, detail="Le match ne peut pas être démarré.")
     
+    if len(match.monster_instances_by_id) == 0 :
+        monsters_spawned = game_server.spawn_monsters_from_map(match)
     
-    monsters_spawned = game_server.spawn_monsters_from_map(match)
-    
-    if not monsters_spawned:
-        raise HTTPException(status_code=400, detail="Impossible de générer les monstres depuis la map.")
+        if not monsters_spawned:
+            raise HTTPException(status_code=400, detail="Impossible de générer les monstres depuis la map.")
     
     updated_match_db = update_match_start_state(db, match_id, match.status, match.started, match.started_at)
     
