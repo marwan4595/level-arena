@@ -90,7 +90,7 @@ class Match:
             "resultat partie": self.get_match_result(),
             "end_reason": self.end_reason,
             "is_saved": self.is_saved,
-            "saved_at": self.saved_at
+            "saved_at": None if self.saved_at is None else self.saved_at.strftime("%Y-%m-%d %H:%M:%S")
         }
         
     def can_start(self):
@@ -122,7 +122,6 @@ class Match:
     def start_match(self):
         if not self.can_start():
             return False
-        
         if not self.assign_players_spawn_positions():
             return False
         
@@ -314,7 +313,7 @@ class Match:
         self.is_saved = False
         self.end_reason = None
         self.ended_at = None
-    
+            
     def get_distance_between(self, monster, player):
         return abs(monster.x - player.x) + abs(monster.y - player.y)
     
