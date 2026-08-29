@@ -122,7 +122,7 @@ class Match:
     def start_match(self):
         if not self.can_start():
             return False
-        if not self.assign_players_spawn_positions():
+        if self.started_at is None and not self.assign_players_spawn_positions():
             return False
         
         self.started = True
