@@ -31,6 +31,15 @@ class MainMenuView(BaseView):
             font = self.font_normal
         )
         
+        self.reload_match_button = Button(
+            x = WINDOW_WIDTH // 2 - 120,
+            y = 440,
+            width = 240,
+            height = 50,
+            text = "Charger une sauvegarde",
+            font = self.font_normal
+        )
+        
         self.logout_button = Button(
             x = WINDOW_WIDTH // 2 - 90,
             y = 600,
@@ -53,6 +62,9 @@ class MainMenuView(BaseView):
             
             if self.join_match_button.is_clicked(event.pos):
                 self.controller.open_public_matches()
+            
+            if self.reload_match_button.is_clicked(event.pos):
+                self.controller.open_saved_matches()
     
     def update(self, dt):
         pass
@@ -85,6 +97,7 @@ class MainMenuView(BaseView):
         
         self.create_match_button.draw(surface)
         self.join_match_button.draw(surface)
+        self.reload_match_button.draw(surface)
         self.logout_button.draw(surface)
         
         if self.message:

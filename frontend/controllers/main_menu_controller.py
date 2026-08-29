@@ -42,5 +42,12 @@ class MainMenuController:
         
         public_matches_view = PublicMatchesView(self.app)
         self.app.screen_manager.set_view(public_matches_view)
+    
+    def open_saved_matches(self):
+        from frontend.views.saved_matches_view import SavedMatchesView
+        
+        saved_matches_view = SavedMatchesView(self.app)
+        self.app.screen_manager.set_view(saved_matches_view)        
+                
         
     
