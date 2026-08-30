@@ -138,3 +138,14 @@ class GameController:
 
         login_view = LoginView(self.app)
         self.app.screen_manager.set_view(login_view)
+        
+    def send_chat_message(self):
+        message = self.view.message_input.text.strip()
+        if message == "":
+            return    
+            
+        self.app.realtime_client.send_chat_message(message)
+        self.view.message_input.text = ""
+        
+    def chat_messages(self):
+        return self.app.realtime_client.chat_messages[-6:]

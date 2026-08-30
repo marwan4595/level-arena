@@ -1,6 +1,7 @@
-from frontend.config import WINDOW_WIDTH
+from frontend.config import WINDOW_WIDTH, WINDOW_HEIGHT
 from frontend.controllers.game_controller import GameController
 from frontend.ui.button import Button
+from frontend.ui.text_input import TextInput
 from frontend.views.base_view import BaseView
 from frontend.rendering.map_renderer import MapRenderer
 from frontend.rendering.entity_sprite import EntitySprite
@@ -91,26 +92,49 @@ class GameView(BaseView):
             font=self.font_normal
         )
         
+        self.message_input = TextInput(
+            x=20,
+            y=WINDOW_HEIGHT - 60,
+            width=400,
+            height=40,
+            font=self.font_normal,
+            placeholder="envoyer un message"
+        )
+        
         self.message = ""
         self.controller = GameController(self.app, self)
+        self.chat_is_active = False
     
     def handle_event(self, event):
-        if self.is_result_overlay_open:
-            if event.type == pygame.MOUSEBUTTONDOWN:
-                if self.result_quit_button.is_clicked(event.pos):
+        self.message_input.handle_event(event)
+        
+        if (self.is_result_overlay_open 
+        and event.type == pygame.MOUSEBUTTONDOWN 
+        and self.result_quit_button.is_clicked(event.pos)):
                     self.controller.leave_result_screen()
                     return
         
         if event.type == pygame.KEYDOWN:
-            if event.key == pygame.K_ESCAPE:
+            if event.key == pygame.K_ESCAPE and self.chat_is_active == False:
                 self.is_game_menu_open = not self.is_game_menu_open
                 return
-            if not self.is_game_menu_open:
+            
+            if event.key == pygame.K_t and self.chat_is_active == False:
+                self.chat_is_active = True
+                self.message_input.is_active = True
+    
+            if event.key == pygame.K_ESCAPE and self.chat_is_active:
+                self.chat_is_active = False
+                self.message_input.is_active = False
+                
+            if event.key == pygame.K_RETURN:
+                self.controller.send_chat_message()
+                    
+            if not self.is_game_menu_open and not self.chat_is_active:
                 self.controller.handle_key(event.key)
                 return
         
-        if event.type == pygame.MOUSEBUTTONDOWN:
-            if self.is_game_menu_open:
+        if event.type == pygame.MOUSEBUTTONDOWN and self.is_game_menu_open:
                 if self.resume_button.is_clicked(event.pos):
                     self.is_game_menu_open = False
                     return
@@ -122,6 +146,8 @@ class GameView(BaseView):
                 if self.quit_button.is_clicked(event.pos):
                     self.controller.end_game()
                     return
+
+
     
     def update(self, dt):
         match = self.app.session.active_match or {}
@@ -317,6 +343,11 @@ class GameView(BaseView):
 
         self.draw_hud(surface, match)
 
+        self.draw_chat_message(surface)
+
+        if self.chat_is_active:
+            self.message_input.draw(surface)
+
         if self.is_game_menu_open:
             self.draw_game_menu(surface)
         
@@ -335,6 +366,17 @@ class GameView(BaseView):
     def set_message(self, message):
         self.message = message
         
+    def draw_chat_message(self, surface):
+        messages = self.controller.chat_messages()
+        start_y = WINDOW_HEIGHT - 60 - len(messages) * 22
+
+        for index, message in enumerate(messages):
+            player_id = message.get("player_id", "?")
+            text = message.get("message", "")
+
+            line_text = f"{player_id} : {text}"
+            self._draw_hud_line(surface, line_text, 20, start_y + index * 22)
+
     def draw_game_menu(self, surface):
         match = self.app.session.active_match or {}
         user = self.app.session.user or {}

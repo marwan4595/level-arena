@@ -146,3 +146,78 @@ async def emit_match_cancelled(match_id):
         },
         room=f"match:{match_id}"
     )
+
+@sio.event
+async def send_chat_message(sid, data):
+    if _game_server is None:
+        await sio.emit(
+            "error_message",
+            {"message": "Serveur temps réel non initialisé."},
+            to=sid
+        )
+        return
+    token = data.get("token")
+    match_id = data.get("match_id")
+    
+    if token is None or match_id is None:
+        await sio.emit(
+            "error_message",
+            {"message": "Token ou identifiant de match manquant."},
+            to=sid
+        )
+        return
+    
+    db = SessionLocal()
+    
+    try:
+        user = get_user_by_token(db, token)
+    finally:
+        db.close()
+        
+    if user is None:
+        await sio.emit(
+            "error_message",
+            {"message": "Utilisateur non authentifié."},
+            to=sid
+        )
+        return
+    
+    match = _game_server.get_match(match_id)
+    
+    if match is None:
+        await sio.emit(
+            "error_message",
+            {"message": "Partie introuvable."},
+            to=sid
+        )
+        return
+    
+    active_match = _game_server.get_active_match_for_user(user.user_id)
+    
+    if active_match is None or active_match.match_id != match_id :
+        await sio.emit(
+            "error_message",
+            {"message": "Vous ne participez pas à cette partie."},
+            to=sid
+        )
+        return
+    
+    message = data.get("message", "")
+    
+    if message == "":
+        await sio.emit(
+            "error_message",
+            {"message": "pas de message"},
+            to=sid
+        )
+        return
+    
+    await sio.emit(
+        "chat_message",
+        {
+            "player_id": user.user_id,
+            "match_id": match_id,
+            "message": message
+        },
+        room=f"match:{match_id}"        
+    )
