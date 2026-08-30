@@ -518,9 +518,16 @@ async def cancel_waiting_match(
 
     player_ids = list(match.players_by_id.keys())
 
-    deleted_match_db = delete_waiting_match_db(db, match_id)
-    if not deleted_match_db:
-        raise HTTPException(status_code=400, detail="Le match n'a pas pu être supprimé de la DB.")
+    if match.saved_at is None:
+        deleted_match_db = delete_waiting_match_db(db, match_id)
+        if not deleted_match_db:
+            raise HTTPException(status_code=400, detail="Le match n'a pas pu être supprimé de la DB.")
+    else:
+        # match issu d'un reload jamais redémarré : on le remet en état sauvegardé
+        # plutôt que de le supprimer, pour qu'il réapparaisse dans les sauvegardes
+        match.is_saved = True
+        match.status = "not_finished"
+        save_match_snapshot_to_db(db, match)
 
     for player_id in player_ids:
         game_server.clear_active_match_for_user(player_id)
