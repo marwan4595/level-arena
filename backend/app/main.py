@@ -335,26 +335,28 @@ async def add_player_to_match(match_id, data:AddPlayerToMatchRequest, db:Session
     if active_match is not None:
         raise HTTPException(status_code=400, detail="Vous participez déjà à une partie en cours.")
     
+    # présent en base = ce joueur a déjà participé à ce match (ancienne session, avant
+    # un reload) : on restaure sa ligne au lieu de le traiter comme un joueur neuf
     existing_in_match_db = get_match_player_db(db, match_id, user_db.user_id)
-        
+
     player = MatchPlayer(player_id = user.user_id, user = user)
     player_added = match.add_player(player)
-    
+
     if not player_added:
             raise HTTPException(
                 status_code=400, detail="le joueur n'a pas pu être ajouté"
             )
-    
+
     if existing_in_match_db is not None:
         player_db = existing_in_match_db
-        
+
         player.x = player_db.x
         player.y = player_db.y
         player.hp = player_db.hp
         player.score = player_db.score
         player.is_alive = player_db.is_alive
     else:
-        create_match_player_db(db, match_id, user.user_id,)
+        create_match_player_db(db, match_id, user.user_id,) # vrai nouveau joueur -> nouvelle ligne
     
     game_server.set_active_match_for_user(user.user_id, match.match_id)
     
@@ -888,10 +890,13 @@ async def reload_saved_match(match_id: str, data: GetProfilRequest, db: Session 
     
     players_by_id = {}
 
+    # la base garde tous les anciens joueurs (position, score), mais seul l'owner
+    # revient "présent" en mémoire : un ancien joueur doit rejoindre explicitement
+    # (add_player_to_match restaure alors sa ligne au lieu de le traiter en nouveau)
     match_players_db = list_match_player_dbs_by_match(db, match_id)
     for player_db in match_players_db:
         player_user_db = get_user_by_id(db, player_db.player_id)
-        if player_db.player_id == match_db.owner_user_id: # l'owner seul est charger
+        if player_db.player_id == match_db.owner_user_id: # les autres restent en base, pas rechargés ici
             if player_user_db is None:
                 raise HTTPException(status_code=404, detail="un joueur du match n'existe pas en base")
 
