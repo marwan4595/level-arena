@@ -1,5 +1,7 @@
 from backend.app.config import DEFAULT_PLAYER_DAMAGE, MAX_PLAYERS_PER_MATCH
 from datetime import datetime
+from backend.app.config import DEFAULT_SPAWN_X
+from backend.app.config import DEFAULT_SPAWN_Y
 
 from backend.app.models.monster_state import MonsterState
 
@@ -122,7 +124,7 @@ class Match:
     def start_match(self):
         if not self.can_start():
             return False
-        if self.started_at is None and not self.assign_players_spawn_positions():
+        if not self.assign_players_spawn_positions():
             return False
         
         self.started = True
@@ -471,11 +473,12 @@ class Match:
             return False
         
         for index_pos, player in enumerate(self.players_by_id.values()):
-            spawn_x = list_pos_available[index_pos][0]
-            spawn_y = list_pos_available[index_pos][1]
+            if player.x == DEFAULT_SPAWN_X and player.y == DEFAULT_SPAWN_Y:
+                spawn_x = list_pos_available[index_pos][0]
+                spawn_y = list_pos_available[index_pos][1]
 
-            player.x = spawn_x
-            player.y = spawn_y
+                player.x = spawn_x
+                player.y = spawn_y
             
         return True
     
