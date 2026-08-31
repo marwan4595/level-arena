@@ -336,19 +336,25 @@ async def add_player_to_match(match_id, data:AddPlayerToMatchRequest, db:Session
         raise HTTPException(status_code=400, detail="Vous participez déjà à une partie en cours.")
     
     existing_in_match_db = get_match_player_db(db, match_id, user_db.user_id)
-    if existing_in_match_db is not None:
-        raise HTTPException(status_code=400, detail="ce joueur fait déjà partie de ce match")
-    
+        
     player = MatchPlayer(player_id = user.user_id, user = user)
     player_added = match.add_player(player)
     
     if not player_added:
-        raise HTTPException(
-            status_code=400, detail="le joueur n'a pas pu être ajouté"
-        )
-        
-    create_match_player_db(db, match_id, user.user_id,)
+            raise HTTPException(
+                status_code=400, detail="le joueur n'a pas pu être ajouté"
+            )
     
+    if existing_in_match_db is not None:
+        player_db = existing_in_match_db
+        
+        player.x = player_db.x
+        player.y = player_db.y
+        player.hp = player_db.hp
+        player.score = player_db.score
+        player.is_alive = player_db.is_alive
+    else:
+        create_match_player_db(db, match_id, user.user_id,)
     
     game_server.set_active_match_for_user(user.user_id, match.match_id)
     
@@ -885,24 +891,25 @@ async def reload_saved_match(match_id: str, data: GetProfilRequest, db: Session 
     match_players_db = list_match_player_dbs_by_match(db, match_id)
     for player_db in match_players_db:
         player_user_db = get_user_by_id(db, player_db.player_id)
-        if player_user_db is None:
-            raise HTTPException(status_code=404, detail="un joueur du match n'existe pas en base")
+        if player_db.player_id == match_db.owner_user_id: # l'owner seul est charger
+            if player_user_db is None:
+                raise HTTPException(status_code=404, detail="un joueur du match n'existe pas en base")
 
-        user = User(player_user_db.user_id, player_user_db.username)
-        user.score = player_user_db.score
+            user = User(player_user_db.user_id, player_user_db.username)
+            user.score = player_user_db.score
 
-        player = MatchPlayer(
-            player_id=player_db.player_id,
-            user=user
-        )
+            player = MatchPlayer(
+                player_id=player_db.player_id,
+                user=user
+            )
 
-        player.x = player_db.x
-        player.y = player_db.y
-        player.hp = player_db.hp
-        player.score = player_db.score
-        player.is_alive = player_db.is_alive
+            player.x = player_db.x
+            player.y = player_db.y
+            player.hp = player_db.hp
+            player.score = player_db.score
+            player.is_alive = player_db.is_alive
 
-        players_by_id[player.player_id] = player
+            players_by_id[player.player_id] = player
     
     monster_instances_by_id = {}
 
