@@ -449,7 +449,7 @@ async def move_player(match_id, data:MovePlayerRequest, db:Session = Depends(get
     return match.match_info()
 
 @app.post("/quit_match/{match_id}")
-def quit_match(match_id: str, data: PlayerQuitMatchRequest, db: Session = Depends(get_db)):
+async def quit_match(match_id: str, data: PlayerQuitMatchRequest, db: Session = Depends(get_db)):
     user_db = get_user_by_token(db, data.token)
     if user_db is None:
         raise HTTPException(status_code=404, detail="L'utilisateur n'existe pas.")
@@ -471,6 +471,8 @@ def quit_match(match_id: str, data: PlayerQuitMatchRequest, db: Session = Depend
         clear_active_match_for_players(match)
         game_server.remove_match(match_id)
 
+        await emit_match_cancelled(match_id)
+        
         return {
             "message": "L'admin a quitté la partie.",
             "match": match.match_info()

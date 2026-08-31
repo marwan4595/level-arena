@@ -152,6 +152,11 @@ class GameView(BaseView):
     def update(self, dt):
         match = self.app.session.active_match or {}
         
+        if self.app.realtime_client.match_cancelled:
+            self.app.realtime_client.match_cancelled = False
+            self.controller.open_main_menu()
+            return
+        
         if match.get("status") == "ended":
             self.is_result_overlay_open = True
             self.is_game_menu_open = False

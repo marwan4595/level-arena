@@ -120,13 +120,13 @@ class GameController:
             return
         
         self.app.session.update_active_match(None)
-        self._open_main_menu()
+        self.open_main_menu()
         
     def leave_result_screen(self):
         self.app.session.update_active_match(None)
-        self._open_main_menu()
+        self.open_main_menu()
     
-    def _open_main_menu(self):
+    def open_main_menu(self):
         from frontend.views.main_menu_view import MainMenuView
 
         main_menu_view = MainMenuView(self.app)
