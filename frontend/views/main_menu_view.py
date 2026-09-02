@@ -2,7 +2,7 @@ import pygame
 from frontend.controllers.main_menu_controller import MainMenuController
 from frontend.ui.button import Button
 from frontend.views.base_view import BaseView
-from frontend.config import WINDOW_WIDTH
+from frontend.config import WINDOW_WIDTH, WINDOW_HEIGHT
 
 
 class MainMenuView(BaseView):
@@ -49,6 +49,15 @@ class MainMenuView(BaseView):
             font = self.font_normal
         )
         
+        self.edit_map_button = Button(
+            x = WINDOW_WIDTH - 240,
+            y = WINDOW_HEIGHT - 70,
+            width = 220,
+            height = 50,
+            text = "Editeur de map",
+            font = self.font_normal
+        )
+        
         self.message = ""
         
     def handle_event(self, event):
@@ -65,6 +74,9 @@ class MainMenuView(BaseView):
             
             if self.reload_match_button.is_clicked(event.pos):
                 self.controller.open_saved_matches()
+
+            if self.edit_map_button.is_clicked(event.pos):
+                self.controller.open_map_editor_config()
     
     def update(self, dt):
         pass
@@ -99,6 +111,7 @@ class MainMenuView(BaseView):
         self.join_match_button.draw(surface)
         self.reload_match_button.draw(surface)
         self.logout_button.draw(surface)
+        self.edit_map_button.draw(surface)
         
         if self.message:
             message_surface = self.font_normal.render(self.message, True, (255, 220, 120))

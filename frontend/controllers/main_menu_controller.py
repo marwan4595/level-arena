@@ -45,9 +45,12 @@ class MainMenuController:
     
     def open_saved_matches(self):
         from frontend.views.saved_matches_view import SavedMatchesView
-        
+
         saved_matches_view = SavedMatchesView(self.app)
-        self.app.screen_manager.set_view(saved_matches_view)        
-                
-        
-    
+        self.app.screen_manager.set_view(saved_matches_view)
+
+    def open_map_editor_config(self):
+        from frontend.views.map_editor_view import MapEditeurView
+
+        map_editor_config_view = MapEditeurView(self.app)
+        self.app.screen_manager.set_view(map_editor_config_view)
