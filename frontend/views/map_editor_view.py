@@ -55,7 +55,7 @@ class MapEditeurView(BaseView):
                 
         if event.type == pygame.MOUSEBUTTONDOWN: 
             if self.continuer_button.is_clicked(event.pos):
-                pass
+                self.controller.start_map_editor()
             if self.retour_button.is_clicked(event.pos):
                 self.controller.back_to_main_menu()
                             

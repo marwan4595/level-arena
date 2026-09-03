@@ -1,5 +1,3 @@
-from frontend.services.api_client import ApiClientError
-
 
 class MapEditorController:
     def __init__(
@@ -34,4 +32,9 @@ class MapEditorController:
         if longueur < 1 or largeur < 1:
             self.view.set_message("la longueur et la largeur doivent être superieur à 0")
             return
+        
+        from frontend.views.map_grid_editor_view import MapGridEditorView
+        
+        map_grid_editor_view = MapGridEditorView(self.app, largeur, longueur)
+        self.app.screen_manager.set_view(map_grid_editor_view)
         
