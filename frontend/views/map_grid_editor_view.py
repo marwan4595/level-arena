@@ -1,7 +1,9 @@
 from frontend.ui.button import Button
+from frontend.ui.text_input import TextInput
 from frontend.views.base_view import BaseView
 from frontend.config import WINDOW_WIDTH, WINDOW_HEIGHT
 from frontend.rendering.map_renderer import MapRenderer, DUNGEON_ASSETS_FOLDER
+from frontend.controllers.map_editor_controller import MapEditorController
 import pygame
 
 FRAMES_DIR = DUNGEON_ASSETS_FOLDER + "frames"
@@ -16,6 +18,7 @@ class MapGridEditorView(BaseView):
         self.camera_x = 0
         self.camera_y = 0
         self.is_moving = False
+        
         
         self.largeur = largeur
         self.longueur = longueur
@@ -66,6 +69,46 @@ class MapGridEditorView(BaseView):
             "M": pygame.transform.scale(monster_preview, preview_size),
         }
         
+        self.is_save_popup_open = False
+
+        # bouton d'ouverture du popup : coin haut-droit de l'écran principal
+        self.save_button = Button(
+            x = WINDOW_WIDTH - button_width - 20,
+            y = 20,
+            width = button_width,
+            height = 50,
+            text = "Save",
+            font = self.font_normal
+        )
+
+        # popup centré : champ de nom, puis back (gauche) / confirm (droite) en dessous
+        self.name_map_input = TextInput(
+            x = WINDOW_WIDTH // 2 - 200,
+            y = WINDOW_HEIGHT // 2 - 20,
+            width = 400,
+            height = 40,
+            font = self.font_normal,
+            placeholder = "Nom de la map"
+        )
+        self.back_save_button = Button(
+            x = WINDOW_WIDTH // 2 - 90,
+            y = WINDOW_HEIGHT // 2 + 40,
+            width = button_width,
+            height = 50,
+            text = "Back",
+            font = self.font_normal
+        )
+        self.confirm_save_button = Button(
+            x = WINDOW_WIDTH // 2 + 20,
+            y = WINDOW_HEIGHT // 2 + 40,
+            width = button_width,
+            height = 50,
+            text = "Confirm",
+            font = self.font_normal
+        )
+
+        self.controller = MapEditorController(app, self)
+        
     def handle_event(self, event):
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 3:
                 self.is_moving = True
@@ -77,14 +120,28 @@ class MapGridEditorView(BaseView):
             self.camera_x -= dx
             self.camera_y -= dy
             
+        if self.is_save_popup_open:
+            self.name_map_input.handle_event(event)
+
+            if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+                if self.back_save_button.is_clicked(event.pos):
+                    self.is_save_popup_open = False
+                elif self.confirm_save_button.is_clicked(event.pos):
+                    self.controller.save_map()
+            return # popup ouvert : ignore les clics sur la grille/palette en dessous
+
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
             for tile in self.list_tile:
                 if tile.is_clicked(event.pos):
                     self.selected_tile = tile.text
                     return
-            
+
+            if self.save_button.is_clicked(event.pos):
+                self.is_save_popup_open = True
+                return
+
             colonne, ligne = self._pixel_to_grid(pixel_x=event.pos[0], pixel_y=event.pos[1])
-            
+
             if colonne >= 0 and colonne < self.largeur and ligne >= 0 and ligne < self.longueur:
                 self.layout[ligne][colonne] = self.selected_tile
             
@@ -108,11 +165,32 @@ class MapGridEditorView(BaseView):
             preview = self.tile_preview_by_character[tile.text]
             preview_rect = preview.get_rect(center=tile.get_rect().center)
             surface.blit(preview, preview_rect)
-            
+
+        self.save_button.draw(surface)
+
+        if self.is_save_popup_open:
+            self.draw_save_popup(surface)
+
     def _pixel_to_grid(self, pixel_x, pixel_y):
         #position de la souris en pixel + l'ecart camera x ou y, le tout diviser par la taille d'une tuile
         colonne = (pixel_x + self.camera_x) // self.TILE_SIZE
         ligne = (pixel_y + self.camera_y) //  self.TILE_SIZE
         
         return (colonne, ligne)
+    
+    def draw_save_popup(self, surface):
+        overlay = pygame.Surface(surface.get_size(), pygame.SRCALPHA)
+        overlay.fill((0, 0, 0, 150))
+        surface.blit(overlay, (0, 0))
+
+        title_surface = self.font_normal.render("Save Map", True, (255, 255, 255))
+        title_rect = title_surface.get_rect(center=(WINDOW_WIDTH // 2, WINDOW_HEIGHT // 2 - 60))
+        surface.blit(title_surface, title_rect)
+
+        self.name_map_input.draw(surface)
+        self.back_save_button.draw(surface)
+        self.confirm_save_button.draw(surface)
+        self.save_button.draw(surface)
+        self.back_save_button.draw(surface)
+        self.confirm_save_button.draw(surface)
         

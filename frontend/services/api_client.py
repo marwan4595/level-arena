@@ -71,6 +71,14 @@ class ApiClient:
         
     def list_maps(self):
         return self.get("/list_maps")
+
+    def create_map(self, map_id, name, layout, monster_spawns):
+        return self.post("/create_map", {
+            "map_id": map_id,
+            "name": name,
+            "layout": layout,
+            "monster_spawns": monster_spawns
+        })
     
     def assign_map_to_match(self, match_id, map_id):
         return self.post(f"/assign_map_to_match/{match_id}/{map_id}", {})
