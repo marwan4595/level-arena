@@ -1,4 +1,6 @@
 
+
+
 class MapEditorController:
     def __init__(
         self,
@@ -37,4 +39,6 @@ class MapEditorController:
         
         map_grid_editor_view = MapGridEditorView(self.app, largeur, longueur)
         self.app.screen_manager.set_view(map_grid_editor_view)
+        
+            
         

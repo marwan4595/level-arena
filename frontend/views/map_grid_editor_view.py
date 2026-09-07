@@ -1,9 +1,9 @@
+from frontend.controllers.map_grid_editor_controller import MapGridEditorController
 from frontend.ui.button import Button
 from frontend.ui.text_input import TextInput
 from frontend.views.base_view import BaseView
 from frontend.config import WINDOW_WIDTH, WINDOW_HEIGHT
 from frontend.rendering.map_renderer import MapRenderer, DUNGEON_ASSETS_FOLDER
-from frontend.controllers.map_editor_controller import MapEditorController
 import pygame
 
 FRAMES_DIR = DUNGEON_ASSETS_FOLDER + "frames"
@@ -12,6 +12,8 @@ VOID_COLOR = (20, 20, 20) # couleur de fond du jeu (game_app.py) : ce qui s'affi
 class MapGridEditorView(BaseView):
     def __init__(self, app, largeur, longueur):
         super().__init__(app)
+        
+        self.message = ""
         
         self.TILE_SIZE = 32
         
@@ -107,7 +109,7 @@ class MapGridEditorView(BaseView):
             font = self.font_normal
         )
 
-        self.controller = MapEditorController(app, self)
+        self.controller = MapGridEditorController(app, self)
         
     def handle_event(self, event):
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 3:
@@ -170,6 +172,10 @@ class MapGridEditorView(BaseView):
 
         if self.is_save_popup_open:
             self.draw_save_popup(surface)
+            
+            
+    def set_message(self, message):
+            self.message = message
 
     def _pixel_to_grid(self, pixel_x, pixel_y):
         #position de la souris en pixel + l'ecart camera x ou y, le tout diviser par la taille d'une tuile
