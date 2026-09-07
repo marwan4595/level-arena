@@ -560,6 +560,17 @@ async def cancel_waiting_match(
 
 # MAP
 
+def _monster_spawns_from_layout(layout):
+    """Repère chaque 'M' du layout et en fait une zone d'apparition (type de monstre choisi au hasard)."""
+    spawns = []
+
+    for y, row in enumerate(layout):
+        for x, tile in enumerate(row):
+            if tile == "M":
+                spawns.append({"x": x, "y": y, "allowed_types": ["goblin", "orc", "slime"]})
+
+    return spawns
+
 @app.post("/create_map")
 def create_map(data:CreateMapRequest, db:Session = Depends(get_db)):
     existing_map = get_map_by_id(db, data.map_id)
@@ -570,9 +581,10 @@ def create_map(data:CreateMapRequest, db:Session = Depends(get_db)):
     width = None
     height = None
     if data.layout:
+        # monster_spawns n'est pas stocké : il est recalculé à partir du layout
+        # à chaque chargement de la map (voir assign_map_to_match, reload_saved_match)
         map_data = {
             "layout": data.layout,
-            "monster_spawns": data.monster_spawns or [],
         }
         width = len(data.layout[0]) if data.layout else 0
         height = len(data.layout)
@@ -616,8 +628,8 @@ def assign_map_to_match(match_id, map_id, db:Session = Depends(get_db)):
     
     map_data = map_db.map_data or {}
     layout = map_data.get("layout", [])
-    monster_spawns = map_data.get("monster_spawns", [])
-    
+    monster_spawns = _monster_spawns_from_layout(layout)
+
     game_map = GameMap(
         map_id=map_db.map_id,
         name=map_db.name,
@@ -625,7 +637,7 @@ def assign_map_to_match(match_id, map_id, db:Session = Depends(get_db)):
         tmx_path=map_db.tmx_path,
         monster_spawns=monster_spawns
     )
-    
+
     assigned_result = match.assign_map(game_map)
     if not assigned_result:
         raise HTTPException(status_code=400, detail="impossible d'assigner la map au match ")
@@ -878,7 +890,7 @@ async def reload_saved_match(match_id: str, data: GetProfilRequest, db: Session 
 
         map_data = game_map_db.map_data or {}
         layout = map_data.get("layout", [])
-        monster_spawns = map_data.get("monster_spawns", [])
+        monster_spawns = _monster_spawns_from_layout(layout)
 
         game_map = GameMap(
             map_id=game_map_db.map_id,
@@ -983,17 +995,6 @@ async def reload_saved_match(match_id: str, data: GetProfilRequest, db: Session 
 
 ############################################################################################################
 
-def _monster_spawns_from_layout(layout):
-    """Repère chaque 'M' du layout et en fait une zone d'apparition (type de monstre choisi au hasard)."""
-    spawns = []
-
-    for y, row in enumerate(layout):
-        for x, tile in enumerate(row):
-            if tile == "M":
-                spawns.append({"x": x, "y": y, "allowed_types": ["goblin", "orc", "slime"]})
-
-    return spawns
-
 @app.post("/seed_demo_data")
 def seed_demo_data(db:Session = Depends(get_db)):
     created_maps = []
@@ -1028,11 +1029,8 @@ def seed_demo_data(db:Session = Depends(get_db)):
         '                          ###################### ',
     ]
 
-    demo_monster_spawns = _monster_spawns_from_layout(demo_layout)
-
     demo_map_data = {
         "layout": demo_layout,
-        "monster_spawns": demo_monster_spawns
     }
 
     existing_map_demo = get_map_by_id(db, "demo_arena")

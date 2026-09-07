@@ -5,4 +5,3 @@ class CreateMapRequest(BaseModel):
     name: str
     tmx_path: str | None = None
     layout: list[str] | None = None
-    monster_spawns: list[dict] | None = None

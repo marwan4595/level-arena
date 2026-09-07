@@ -155,56 +155,6 @@ class GameServer:
     def clear_active_match_for_all_user(self):
         self.active_match_by_user_id.clear()
         
-    def seed_demo_data(self):
-        created_maps = []
-        created_monster_types = []
-        demo_monster_types = [
-            MonsterType ( "goblin", "Goblin", 30, 5, 1.0, 50 ),
-            MonsterType ( "orc", "Orc", 60, 10, 0.8, 100 ),
-            MonsterType ( "slime", "Slime", 20, 3, 0.6, 25 )
-        ]
-        
-        if "demo_arena" not in self.maps_by_id:
-                demo_layout = [
-                    "##########",
-                    "#........#",
-                    "#...S....#",
-                    "#........#",
-                    "##########",
-                ]
-                
-                demo_monster_spawns = [
-                    {
-                        "x": 2,
-                        "y": 1,
-                        "allowed_types": ["goblin", "slime"]
-                    },
-                    {
-                        "x": 7,
-                        "y": 3,
-                        "allowed_types": ["orc"]
-                    }
-                ]
-                game_map = self.create_map(GameMap(
-                    map_id="demo_arena",
-                    name="Arène de démonstration",
-                    layout=demo_layout,
-                    tmx_path=None,
-                    monster_spawns=demo_monster_spawns
-                    ))
-                created_maps.append(game_map.map_info())
-        
-        for monster_type in demo_monster_types:
-            if monster_type.monster_type_id not in self.monster_type_by_id:
-                monster_type_created = self.create_monster_type(monster_type)
-                created_monster_types.append(monster_type_created.monster_type_info())
-                
-        return {
-            "created_maps": created_maps,
-            "created_monster_types": created_monster_types,
-            "maps_count": len(self.maps_by_id),
-            "monster_types_count": len(self.monster_type_by_id)
-        }
     
     def load_match(self, match):
         if match.match_id in self.matches_by_id:
