@@ -108,6 +108,16 @@ class MapGridEditorView(BaseView):
             text = "Confirm",
             font = self.font_normal
         )
+        
+        # symétrique de save_button (coin haut-gauche au lieu de haut-droit)
+        self.back_map_editor_button = Button(
+            x = 20,
+            y = 20,
+            width = button_width,
+            height = 50,
+            text = "back",
+            font = self.font_normal
+        )
 
         self.controller = MapGridEditorController(app, self)
         
@@ -141,6 +151,10 @@ class MapGridEditorView(BaseView):
             if self.save_button.is_clicked(event.pos):
                 self.is_save_popup_open = True
                 return
+            
+            if self.back_map_editor_button.is_clicked(event.pos):
+                self.controller.back_map_editor()
+                return
 
             colonne, ligne = self._pixel_to_grid(pixel_x=event.pos[0], pixel_y=event.pos[1])
 
@@ -156,11 +170,20 @@ class MapGridEditorView(BaseView):
                 x = column_index * self.TILE_SIZE - self.camera_x
                 y = row_index * self.TILE_SIZE - self.camera_y
                 
-                tile_image = pygame.transform.scale(self.tile_preview_by_character[tile], (self.TILE_SIZE, self.TILE_SIZE))
-                surface.blit(tile_image, (x, y))
-
                 if tile == " ": # case vide : contour pour la distinguer du fond hors grille
                     pygame.draw.rect(surface, (255, 255, 255), pygame.Rect(x, y, self.TILE_SIZE, self.TILE_SIZE), width=1)
+                else:
+                    tile_image = pygame.transform.scale(self.tile_preview_by_character["."], (self.TILE_SIZE, self.TILE_SIZE))
+                    surface.blit(tile_image, (x, y))
+                    if tile == "#":
+                        tile_image = pygame.transform.scale(self.tile_preview_by_character["#"], (self.TILE_SIZE, self.TILE_SIZE))
+                        surface.blit(tile_image, (x, y))
+                    elif tile == "S":
+                        tile_image = pygame.transform.scale(self.tile_preview_by_character["S"], (self.TILE_SIZE, self.TILE_SIZE))
+                        surface.blit(tile_image, (x, y))
+                    elif tile == "M":
+                        tile_image = pygame.transform.scale(self.tile_preview_by_character["M"], (self.TILE_SIZE, self.TILE_SIZE))
+                        surface.blit(tile_image, (x, y))
         
         for tile in self.list_tile:
             tile.draw(surface)
@@ -169,6 +192,7 @@ class MapGridEditorView(BaseView):
             surface.blit(preview, preview_rect)
 
         self.save_button.draw(surface)
+        self.back_map_editor_button.draw(surface)
 
         if self.is_save_popup_open:
             self.draw_save_popup(surface)

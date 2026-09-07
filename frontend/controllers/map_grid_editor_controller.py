@@ -39,7 +39,11 @@ class MapGridEditorController:
         except ApiClientError as error:
             self.view.set_message(str(error))
             
-        
+    def back_map_editor(self):
+            from frontend.views.map_editor_view import MapEditeurView
+    
+            map_editor_view = MapEditeurView(self.app)
+            self.app.screen_manager.set_view(map_editor_view)
 
             
         
