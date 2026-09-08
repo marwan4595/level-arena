@@ -9,6 +9,7 @@ from backend.app.models.User import User
 from backend.app.models.map import GameMap
 from backend.app.schemas.map_requests import CreateMapRequest
 from backend.app.core.game_server_instance import game_server
+from backend.app.core.match_helpers import monster_spawns_from_layout
 
 
 map_router = APIRouter()
@@ -70,7 +71,7 @@ def assign_map_to_match(match_id, map_id, db:Session = Depends(get_db)):
     
     map_data = map_db.map_data or {}
     layout = map_data.get("layout", [])
-    monster_spawns = _monster_spawns_from_layout(layout)
+    monster_spawns = monster_spawns_from_layout(layout)
 
     game_map = GameMap(
         map_id=map_db.map_id,
@@ -89,14 +90,3 @@ def assign_map_to_match(match_id, map_id, db:Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="le match n'existe pas en base")
     
     return match.match_info()
-
-def _monster_spawns_from_layout(layout):
-    """Repère chaque 'M' du layout et en fait une zone d'apparition (type de monstre choisi au hasard)."""
-    spawns = []
-
-    for y, row in enumerate(layout):
-        for x, tile in enumerate(row):
-            if tile == "M":
-                spawns.append({"x": x, "y": y, "allowed_types": ["goblin", "orc", "slime"]})
-
-    return spawns
