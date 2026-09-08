@@ -20,6 +20,7 @@ class MapGridEditorView(BaseView):
         self.camera_x = 0
         self.camera_y = 0
         self.is_moving = False
+        self.is_painting = False
         
         
         self.largeur = largeur
@@ -156,10 +157,20 @@ class MapGridEditorView(BaseView):
                 self.controller.back_map_editor()
                 return
 
+            self.is_painting = True
             colonne, ligne = self._pixel_to_grid(pixel_x=event.pos[0], pixel_y=event.pos[1])
 
             if colonne >= 0 and colonne < self.largeur and ligne >= 0 and ligne < self.longueur:
                 self.layout[ligne][colonne] = self.selected_tile
+                
+        if event.type == pygame.MOUSEBUTTONUP and event.button == 1:
+            self.is_painting = False
+        
+        if event.type == pygame.MOUSEMOTION and self.is_painting == True:
+            colonne, ligne = self._pixel_to_grid(pixel_x=event.pos[0], pixel_y=event.pos[1])
+
+            if colonne >= 0 and colonne < self.largeur and ligne >= 0 and ligne < self.longueur:
+                self.layout[ligne][colonne] = self.selected_tile            
             
             
             
