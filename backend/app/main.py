@@ -22,10 +22,12 @@ import socketio
 from backend.app.realtime.socket_server import sio, init_realtime, emit_public_matches_state, emit_match_state, emit_match_cancelled
 
 from backend.app.routers.map_router import map_router
+from backend.app.routers.auth_router import auth_router
 
 app = FastAPI()
 
 app.include_router(map_router)
+app.include_router(auth_router)
 
 Base.metadata.create_all(bind=engine)
 
@@ -116,93 +118,7 @@ def load_monster_types_in_game_server(db):
         monster_type = monster_type_db_to_domain(monster_type_db)
         game_server.create_monster_type(monster_type)
 
-@app.get("/health")
-def get_health():
-    return {
-        "status": "ok",
-        "matches_count": len(game_server.matches_by_id)
-        }
-    
-# AUTHENTIFICATION
-    
-@app.post("/register")
-def register(data:CreateUserRequest, db:Session = Depends(get_db)):
-    existing_user = get_user_by_id(db, data.user_id)
-    
-    if existing_user is not None:
-        raise HTTPException(status_code=400, detail="utilisateur déjà existant")
-    
-    user_db = create_user(db, data.user_id, data.username)
-    
-    user = User(user_db.user_id, user_db.username)
-    game_server.create_user(user)
-    
-    
-    return user.user_info()
 
-@app.post("/login")
-def login(data: LoginRequest, db:Session = Depends(get_db)):
-    user_db = get_user_by_id(db, data.user_id)
-    if user_db is None:
-        raise HTTPException(status_code=404, detail="utilisateur introuvable")
-    
-    user = User(user_db.user_id, user_db.username)
-    user.score = user_db.score
-
-    game_server.create_user(user)
-
-    token = game_server.create_session(user)
-    create_user_session(db, token, user.user_id)
-
-    return {
-        "message": "Connexion réussie.",
-        "token": str(token),
-        "user": user.user_info()
-    }
-    
-@app.post("/logout")
-def logout(data: LogoutRequest, db: Session = Depends(get_db)):
-    user_db = get_user_by_token(db, data.token)
-    if user_db is None:
-        raise HTTPException(status_code=404, detail="utilisateur introuvable")
-    
-    session_deleted = delete_session(db, data.token)
-    if not session_deleted:
-        raise HTTPException(status_code=400, detail="la session n'a pas pu être supprimée")
-    
-    game_server.remove_session(data.token)
-    
-    return {
-        "message": "Déconnexion réussie.",
-        "token": str(data.token),
-        "user": user_db.user_id
-    }
-    
-@app.post("/profil")
-def get_profil(data: GetProfilRequest, db: Session = Depends(get_db)):
-    user_db = get_user_by_token(db, data.token)
-    if user_db is None:
-        raise HTTPException(status_code=404, detail="utilisateur introuvable")
-    
-    return {
-        "user_id": user_db.user_id,
-        "username": user_db.username,
-        "score": user_db.score
-    }
-
-@app.post("/current_user_state")
-def current_user_state(data: GetProfilRequest, db: Session = Depends(get_db)):
-    user_db = get_user_by_token(db, data.token)
-    if user_db is None:
-        raise HTTPException(status_code=404, detail="utilisateur introuvable")
-
-    match = game_server.get_active_match_for_user(user_db.user_id)
-    
-    return {
-        "user": user_db.user_info(),
-        "has_active_match": match is not None,
-        "active_match": None if match is None else match.match_info()
-    }
 ##############################################################################
 
 # MATCH
