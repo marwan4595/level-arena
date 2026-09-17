@@ -114,6 +114,9 @@ class MatchDb(Base):
             "score_committed": self.score_committed,
         }
     
+    def is_owner(self, user_id):
+        return self.owner_user_id == user_id
+    
 class MatchPlayerDb(Base):
     __tablename__ = "match_players"
     
