@@ -1,4 +1,4 @@
-from backend.app.config import DEFAULT_PLAYER_DAMAGE, MAX_PLAYERS_PER_MATCH
+from backend.app.config import MAX_PLAYERS_PER_MATCH
 from datetime import datetime
 from backend.app.config import DEFAULT_SPAWN_X
 from backend.app.config import DEFAULT_SPAWN_Y
@@ -64,12 +64,6 @@ class Match:
         self.monster_instances_by_id[monster_instance.monster_instance_id] = monster_instance
         return True
     
-    def get_monster_instance(self, monster_instance_id):
-        if monster_instance_id in self.monster_instances_by_id:
-            return self.monster_instances_by_id[monster_instance_id]
-        return None
-        
-
     def is_full(self):
         return len(self.players_by_id) >= self.max_players
     
@@ -227,34 +221,6 @@ class Match:
         self.game_map = game_map
         return True
         
-    def damage_monster(self, player_id, monster_instance_id):
-        if not self.started:
-            return False
-        if player_id not in self.players_by_id:
-            return False
-        if monster_instance_id not in self.monster_instances_by_id:
-            return False
-        monster_instance = self.monster_instances_by_id[monster_instance_id]
-        if monster_instance.is_dead():
-            return False
-        
-        player = self.players_by_id[player_id]
-        
-        if player.is_dead() :
-            return False
-        
-        monster_damage = monster_instance.take_damage(DEFAULT_PLAYER_DAMAGE)
-        
-        if not monster_damage:
-            return False
-        
-        monster_is_dead = monster_instance.is_dead()
-        
-        if monster_is_dead:
-            player.score += monster_instance.monster_type.score_value
-            self.update_match_state()
-        return True
-    
     def damage_player(self, monster_instance_id, player_id):
         if not self.started:
             return False
@@ -325,9 +291,6 @@ class Match:
             return "defeat"
         return self.status
     
-    def remove_all_players_in_match(self):
-        self.players_by_id.clear()
-        
     def reload_match(self):
         self.started = False
         self.status = "waiting"

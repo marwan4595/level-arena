@@ -1,12 +1,10 @@
 from backend.app.config import MAX_PLAYERS_PER_MATCH
 from backend.app.models.User import User
-from backend.app.models.map import GameMap
 from backend.app.models.match import Match
 import uuid
 import random
 
 from backend.app.models.monster_instance import MonsterInstance
-from backend.app.models.monster_type import MonsterType
 
 class GameServer:
     def __init__(
@@ -84,36 +82,6 @@ class GameServer:
         else:
             return None
         
-    def create_map(self, map):
-        if(map.map_id in self.maps_by_id):
-            return self.maps_by_id[map.map_id]
-        
-        map_data = getattr(map, "map_data", None)
-        
-        if map_data:
-            layout = map_data.get("layout", [])
-            monster_spawns = map_data.get("monster_spawns", [])
-        else:
-            layout = getattr(map, "layout", [])
-            monster_spawns = getattr(map, "monster_spawns", [])
-            
-        game_map = GameMap(
-            map_id=map.map_id,
-            name=map.name,
-            layout=layout,
-            tmx_path=map.tmx_path,
-            monster_spawns=monster_spawns
-        )
-        
-        self.maps_by_id[map.map_id] = game_map
-        return game_map
-        
-    def get_map(self, map_id):
-        if (map_id in self.maps_by_id):
-            return self.maps_by_id[map_id]
-        else:
-            return None
-        
     def create_user(self, user):
         if user.user_id in self.users_by_id:
             return None
@@ -122,23 +90,12 @@ class GameServer:
             self.users_by_id[user.user_id] = user
             return user
         
-    def get_user(self, user_id):
-        if(user_id in self.users_by_id):
-            return self.users_by_id[user_id]
-        else:
-            return None
-        
     def create_monster_type(self, monster_type):
         if monster_type.monster_type_id in self.monster_type_by_id:
             return self.monster_type_by_id[monster_type.monster_type_id]
         
         self.monster_type_by_id[monster_type.monster_type_id] = monster_type
         return monster_type
-    
-    def get_monster_type(self, monster_type_id):
-        if monster_type_id in self.monster_type_by_id:
-            return self.monster_type_by_id[monster_type_id]
-        return None
     
     def get_active_match_for_user(self, user_id):
         if user_id not in self.active_match_by_user_id:
@@ -151,10 +108,6 @@ class GameServer:
     def clear_active_match_for_user(self, user_id):
         if user_id in self.active_match_by_user_id:
             self.active_match_by_user_id.pop(user_id)
-    
-    def clear_active_match_for_all_user(self):
-        self.active_match_by_user_id.clear()
-        
     
     def load_match(self, match):
         if match.match_id in self.matches_by_id:
