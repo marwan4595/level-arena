@@ -73,6 +73,25 @@ class Match:
     def is_full(self):
         return len(self.players_by_id) >= self.max_players
     
+    def is_owner(self, user_id):
+        return self.owner_user_id == user_id
+
+    def is_active_match(self, active_match):
+        return active_match is not None and active_match.match_id == self.match_id
+
+    def is_waiting(self):
+        return self.status == "waiting"
+
+    def is_started(self):
+        return self.status == "started"
+
+    def is_ended(self):
+        return self.status == "ended"
+
+    def has_player(self, user_id):
+        return user_id in self.players_by_id
+
+
     def match_info(self):
         return {
             "match_id": self.match_id,

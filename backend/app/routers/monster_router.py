@@ -105,18 +105,18 @@ async def attack_monsters(match_id, data:GetProfilRequest, db:Session = Depends(
     
     active_match = game_server.get_active_match_for_user(user_db.user_id)
 
-    if active_match is None or active_match.match_id != match_id:
+    if not match.is_active_match(active_match):
         raise HTTPException(status_code=400, detail="Ce match n'est pas le match actif du joueur.")
-    
-    if match.status != "started":
+
+    if not match.is_started():
         raise HTTPException(status_code=400, detail="La partie n'est pas démarrée.")
-    
+
     attack_complete = match.attack_monsters_around_player(user_db.user_id)
-    
+
     if not attack_complete:
         raise HTTPException(status_code=400, detail="l'attaque n'a pas pue être executer")
-    
-    if match.status == "ended":
+
+    if match.is_ended():
         sync_ended_match_to_db(db, match)
             
     await emit_match_state(match_id)
@@ -134,7 +134,7 @@ def update_monsters(match_id, db:Session = Depends(get_db)):
     if not updated_monsters:
         raise HTTPException(status_code=400, detail="les monstres n'ont pas pu être mis à jour")
     
-    if match.status == "ended":
+    if match.is_ended():
         sync_ended_match_to_db(db, match)
-    
+
     return match.match_info()

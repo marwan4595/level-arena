@@ -214,13 +214,13 @@ async def leave_waiting_match(
     if match is None:
         raise HTTPException(status_code=404, detail="Le match n'existe pas.")
 
-    if match.status != "waiting":
+    if not match.is_waiting():
         raise HTTPException(status_code=400, detail="Le match n'a pas le statut waiting.")
 
-    if user_db.user_id == match.owner_user_id:
+    if match.is_owner(user_db.user_id):
         raise HTTPException(status_code=400, detail="L'admin ne peut pas quitter la salle avec cette route.")
 
-    if user_db.user_id not in match.players_by_id:
+    if not match.has_player(user_db.user_id):
         raise HTTPException(status_code=400, detail="Le joueur ne fait pas partie de ce match.")
 
     player_deleted = delete_match_player_db(db, match.match_id, user_db.user_id)
@@ -251,9 +251,9 @@ def damage_player(match_id, data:DamagePlayerRequest, db:Session = Depends(get_d
     if not player_damage:
         raise HTTPException(status_code=400, detail="le joueur n'a pas subi d'attaque")
     
-    if match.status == "ended":
+    if match.is_ended():
         sync_ended_match_to_db(db, match)
-    
+
     return match.match_info()
 
 @match_router.post("/move_player/{match_id}")
@@ -269,15 +269,15 @@ async def move_player(match_id, data:MovePlayerRequest, db:Session = Depends(get
     
     active_match = game_server.get_active_match_for_user(user_db.user_id)
 
-    if active_match is None or active_match.match_id != match_id:
+    if not match.is_active_match(active_match):
         raise HTTPException(status_code=400, detail="Ce match n'est pas le match actif du joueur.")
     
-    if match.status != "started":
+    if not match.is_started():
         raise HTTPException(status_code=400, detail="La partie n'est pas démarrée.")
-    
+
     player_id = user_db.user_id
-    
-    if player_id not in match.players_by_id:
+
+    if not match.has_player(player_id):
         raise HTTPException(status_code=403, detail="Le joueur ne fait pas partie de ce match.")
     
     result = match.move_player(player_id, data.direction)
@@ -300,10 +300,10 @@ async def quit_match(match_id: str, data: PlayerQuitMatchRequest, db: Session = 
         raise HTTPException(status_code=404, detail="le match n'existe pas")
     
     active_match = game_server.get_active_match_for_user(user_db.user_id)
-    if active_match is None or active_match.match_id != match_id:
+    if not match.is_active_match(active_match):
         raise HTTPException(status_code=400, detail="Le joueur ne fait pas partie de ce match")
 
-    if user_db.user_id == match.owner_user_id:
+    if match.is_owner(user_db.user_id):
 
         if match.can_save():
             match.save_match()
@@ -350,13 +350,13 @@ async def cancel_waiting_match(
         raise HTTPException(status_code=404, detail="Le match n'existe pas en mémoire.")
 
     active_match = game_server.get_active_match_for_user(user_db.user_id)
-    if active_match is None or active_match.match_id != match_id:
+    if not match.is_active_match(active_match):
         raise HTTPException(status_code=400, detail="Le joueur ne fait pas partie de ce match.")
 
-    if user_db.user_id != match.owner_user_id:
+    if not match.is_owner(user_db.user_id):
         raise HTTPException(status_code=403, detail="Seul l'owner peut annuler la partie.")
 
-    if match.status != "waiting":
+    if not match.is_waiting():
         raise HTTPException(status_code=400, detail="Seule une partie en attente peut être annulée.")
 
     player_ids = list(match.players_by_id.keys())
@@ -401,7 +401,7 @@ def save_match(data: SaveMatchRequest, db:Session = Depends(get_db)):
     if match is None:
         raise HTTPException(status_code=400, detail="ce match n'existe pas")
     
-    if user_db.user_id != match.owner_user_id:
+    if not match.is_owner(user_db.user_id):
         raise HTTPException(status_code=400, detail="seul l'admin du match peut save")
     
     saved = match.mark_saved_snapshot()
@@ -433,7 +433,7 @@ async def reload_saved_match(match_id: str, data: GetProfilRequest, db: Session 
     if match_db is None:
         raise HTTPException(status_code=404, detail="le match n'existe pas")
     
-    if match_db.owner_user_id != user_db.user_id:
+    if not match_db.is_owner(user_db.user_id):
         raise HTTPException(status_code=400, detail="Le user n'est pas le owner du match")
     
     active_match = game_server.get_active_match_for_user(user_db.user_id)
