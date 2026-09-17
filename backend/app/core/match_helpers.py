@@ -17,6 +17,7 @@ def clear_active_match_for_players(match):
         game_server.clear_active_match_for_user(player.player_id)
 
 def sync_ended_match_to_db(db, match):
+    """Persiste la fin de partie en base (statut, score de chaque joueur) et libere les joueurs."""
     updated_match_db = update_match_end_state(
             db,
             match.match_id,
@@ -37,6 +38,7 @@ def sync_ended_match_to_db(db, match):
     clear_active_match_for_players(match)
 
 def save_match_snapshot_to_db(db, match):
+    """Persiste un instantane complet du match (etat, joueurs, monstres) pour reprise ulterieure."""
     map_id = None if match.game_map is None else match.game_map.map_id
 
     updated_match_db = update_match_save_state(

@@ -1,4 +1,5 @@
 class MonsterType:
+    """Le gabarit d'un type de monstre (goblin, orc, slime...) : ses stats de base, reutilisees par chaque instance."""
     def __init__(
         self,
         monster_type_id,
@@ -14,7 +15,7 @@ class MonsterType:
         self.base_damage = base_damage
         self.speed = speed
         self.score_value = score_value
-        
+
     def monster_type_info(self):
         return {
             "monster_type_id": self.monster_type_id,
@@ -24,4 +25,3 @@ class MonsterType:
             "speed": self.speed,
             "score_value": self.score_value
         }
-        

@@ -12,6 +12,7 @@ map_router = APIRouter()
 
 @map_router.post("/create_map")
 def create_map(data:CreateMapRequest, db:Session = Depends(get_db)):
+    """Cree une map a partir d'un layout (dessine dans l'editeur ou fourni tel quel)."""
     existing_map = get_map_by_id(db, data.map_id)
     if existing_map :
         raise HTTPException(status_code=400, detail="La map existe déjà.")
@@ -41,13 +42,14 @@ def create_map(data:CreateMapRequest, db:Session = Depends(get_db)):
 
 @map_router.get("/list_maps")
 def list_maps(db:Session = Depends(get_db)):
+    """Liste toutes les maps disponibles (choix de map avant une partie, ou dans l'editeur)."""
     maps = list_game_maps(db)
     
     return [game_map.map_info() for game_map in maps]
 
 @map_router.get("/get_map/{map_id}")
 def get_map(map_id, db:Session = Depends(get_db)):
-    
+    """Details d'une map precise."""
     existing_map = get_map_by_id(db, map_id)
     
     if existing_map is None:
@@ -57,6 +59,7 @@ def get_map(map_id, db:Session = Depends(get_db)):
 
 @map_router.post("/assign_map_to_match/{match_id}/{map_id}")
 def assign_map_to_match(match_id, map_id, db:Session = Depends(get_db)):
+    """Attache une map a un match : recalcule les zones de spawn de monstres depuis son layout."""
     match = game_server.get_match(match_id)
     if(match is None):
         raise HTTPException(status_code=404, detail="le match n'esxiste pas")     
