@@ -5,6 +5,7 @@ from backend.app.db.database import get_db
 from backend.app.db.repositories import get_user_by_id, create_user, create_user_session, get_user_by_token, delete_session
 from backend.app.models.User import User
 from backend.app.schemas.user_requests import CreateUserRequest, GetProfilRequest, LoginRequest, LogoutRequest
+import bcrypt
 
 auth_router = APIRouter()
 
@@ -25,8 +26,10 @@ def register(data:CreateUserRequest, db:Session = Depends(get_db)):
 
     if existing_user is not None:
         raise HTTPException(status_code=400, detail="utilisateur déjà existant")
+    
+    password_hash = bcrypt.hashpw(data.password.encode(), bcrypt.gensalt()).decode()
 
-    user_db = create_user(db, data.user_id, data.username)
+    user_db = create_user(db, data.user_id, data.username, password_hash)
 
     user = User(user_db.user_id, user_db.username)
     game_server.create_user(user)
@@ -40,6 +43,9 @@ def login(data: LoginRequest, db:Session = Depends(get_db)):
     user_db = get_user_by_id(db, data.user_id)
     if user_db is None:
         raise HTTPException(status_code=404, detail="utilisateur introuvable")
+    
+    if not bcrypt.checkpw(data.password.encode(), user_db.password_hash.encode()):
+        raise HTTPException(status_code=401, detail="mot de passe incorrect")
 
     user = User(user_db.user_id, user_db.username)
     user.score = user_db.score

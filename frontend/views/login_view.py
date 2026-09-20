@@ -31,9 +31,19 @@ class LoginView(BaseView):
             font=self.font_normal,
             placeholder="Username"
         )
+        
+        self.password_input = TextInput(
+            x=440,
+            y=360,
+            width=400,
+            height=50,
+            font=self.font_normal,
+            placeholder="password"
+        )
+
         self.login_button = Button(
             x=440,
-            y=370,
+            y=430,
             width=180,
             height=50,
             text="Login",
@@ -41,7 +51,7 @@ class LoginView(BaseView):
         )
         self.register_button = Button(
             x=660,
-            y=370,
+            y=430,
             width=180,
             height=50,
             text="Register",
@@ -55,6 +65,7 @@ class LoginView(BaseView):
     def handle_event(self, event):
         self.user_id_input.handle_event(event)
         self.username_input.handle_event(event)
+        self.password_input.handle_event(event)
         
         if event.type == pygame.MOUSEBUTTONDOWN:
             if self.login_button.is_clicked(event.pos):
@@ -73,12 +84,13 @@ class LoginView(BaseView):
 
         self.user_id_input.draw(surface)
         self.username_input.draw(surface)
+        self.password_input.draw(surface)
         self.login_button.draw(surface)
         self.register_button.draw(surface)
 
         if self.message:
             message_surface = self.font_normal.render(self.message, True, (255, 220, 120))
-            message_rect = message_surface.get_rect(center=(WINDOW_WIDTH // 2, 460))
+            message_rect = message_surface.get_rect(center=(WINDOW_WIDTH // 2, 520))
             surface.blit(message_surface, message_rect)
             
     def set_message(self, message):

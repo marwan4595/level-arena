@@ -15,20 +15,25 @@ class LoginController:
         user_id = self.view.user_id_input.text.strip()
         if user_id == "":
             self.view.set_message("User ID manquant")
-            return    
+            return 
+        
+        password = self.view.password_input.text.strip()
+        if  password == "":
+            self.view.set_message("Password manquant")
+            return 
             
         try:
-            data = self.app.api_client.login(user_id)
+            data = self.app.api_client.login(user_id, password)
             self._finish_authentification(data)
         except ApiClientError as error:
             self.view.set_message(str(error))
             return
         
-        self._finish_authentification(data)
         
     def register(self):
         user_id = self.view.user_id_input.text.strip()
         username = self.view.username_input.text.strip()
+        password = self.view.password_input.text.strip()
         
         if user_id == "":
             self.view.set_message("User ID manquant")
@@ -38,9 +43,13 @@ class LoginController:
             self.view.set_message("User name manquant")
             return
         
+        if  password == "":
+            self.view.set_message("Password manquant")
+            return 
+        
         try:
-            self.app.api_client.register(user_id, username)
-            data_login = self.app.api_client.login(user_id)
+            self.app.api_client.register(user_id, username, password)
+            data_login = self.app.api_client.login(user_id, password)
             self._finish_authentification(data_login)
         except ApiClientError as error:
             self.view.set_message(str(error))

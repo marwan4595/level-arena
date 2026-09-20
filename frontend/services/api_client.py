@@ -35,15 +35,17 @@ class ApiClient:
             
         raise ApiClientError(detail)
     
-    def register(self, user_id, username):
+    def register(self, user_id, username, password):
         return self.post("/register", {
             "user_id": user_id,
-            "username": username
+            "username": username,
+            "password": password
         })
     
-    def login(self, user_id):
+    def login(self, user_id, password):
         return self.post("/login", {
-            "user_id": user_id
+            "user_id": user_id,
+            "password": password
         })
         
     def logout(self, token):

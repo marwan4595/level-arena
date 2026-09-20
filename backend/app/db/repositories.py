@@ -5,10 +5,11 @@ from backend.app.db.models import UserDb, UserSessionDb, GameMapDb, MonsterTypeD
 def get_user_by_id(db, user_id):
     return db.get(UserDb, user_id)
 
-def create_user(db, user_id, username):
+def create_user(db, user_id, username, password_hash):
     user_db = UserDb(
         user_id=user_id,
-        username=username
+        username=username,
+        password_hash=password_hash
         )
     db.add(user_db)
     db.commit()
