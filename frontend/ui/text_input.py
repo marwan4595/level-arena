@@ -22,7 +22,8 @@ class TextInput:
         color=(60, 60, 60),
         active_color=(90, 90, 90),
         text_color=(255, 255, 255),
-        placeholder_color=(150, 150, 150)
+        placeholder_color=(150, 150, 150),
+        numeric_only=False
     ):
         self.x = x
         self.y = y
@@ -36,6 +37,7 @@ class TextInput:
         self.active_color = active_color
         self.text_color = text_color
         self.placeholder_color = placeholder_color
+        self.numeric_only = numeric_only
         
     def get_rect(self):
         """
@@ -59,7 +61,7 @@ class TextInput:
         if event.type == pygame.KEYDOWN and self.is_active:
             if event.key == pygame.K_BACKSPACE:
                 self.text = self.text[:-1]
-            else:
+            elif not self.numeric_only or event.unicode.isdigit():
                 self.text += event.unicode
                 
     def draw(self, surface):

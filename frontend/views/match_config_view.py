@@ -20,7 +20,8 @@ class MatchConfigView(BaseView):
             width=400,
             height=50,
             font=self.font_normal,
-            placeholder="Nombre max de joueurs"
+            placeholder="Nombre max de joueurs",
+            numeric_only=True
         )
 
         self.is_public_input = ToggleSwitch(
@@ -37,7 +38,8 @@ class MatchConfigView(BaseView):
             width=400,
             height=50,
             font=self.font_normal,
-            placeholder="Seed optionnelle"
+            placeholder="Seed optionnelle",
+            numeric_only=True
         )
 
         self.confirm_button = Button(
