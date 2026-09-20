@@ -29,6 +29,14 @@ class MapGridEditorController:
         for line in self.view.layout:
             map_caracter_list.append("".join(line))
             
+        has_player_spawn =any("S" in line for line in map_caracter_list)
+        has_monster_spawn = any("M" in line for line in map_caracter_list)
+            
+        if not has_player_spawn:
+            return self.view.set_message("La map doit avoir un spawn joueur (S).")
+        if not has_monster_spawn:
+            return self.view.set_message("La map doit avoir au moins un spawn monstre (M).")
+            
         try:
             self.app.api_client.create_map(
                 map_id,

@@ -235,3 +235,9 @@ class MapGridEditorView(BaseView):
         self.back_save_button.draw(surface)
         self.confirm_save_button.draw(surface)
         
+        if self.message:
+            message_surface = self.font_normal.render(self.message, True, (255, 220, 120))
+            message_rect = message_surface.get_rect(center=(WINDOW_WIDTH // 2, WINDOW_HEIGHT // 2 + 120))
+            surface.blit(message_surface, message_rect)
+
+        
