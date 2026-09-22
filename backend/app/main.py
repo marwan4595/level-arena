@@ -15,17 +15,26 @@ from backend.app.routers.admin_router import admin_router
 
 app = FastAPI()
 
+# main.py ne contient aucune route lui-meme : il assemble juste les 5 routeurs par domaine
 app.include_router(map_router)
 app.include_router(auth_router)
 app.include_router(match_router)
 app.include_router(monster_router)
 app.include_router(admin_router)
 
+# cree les tables manquantes en base au demarrage (ne modifie jamais une table deja existante)
 Base.metadata.create_all(bind=engine)
 
+# branche les evenements Socket.IO (connexion, deconnexion...) sur l'instance partagee game_server
 init_realtime(game_server)
 
 async def monster_tick_loop():
+    """
+    Tache de fond qui tourne en continu tant que le serveur vit.
+    Toutes les 1.5s : fait avancer l'IA des monstres sur les matchs en cours,
+    sauvegarde en base les matchs qui viennent de se terminer, et notifie
+    les clients connectes (Socket.IO) du nouvel etat.
+    """
     try:
         while True:
             await asyncio.sleep(1.5)
@@ -51,13 +60,15 @@ monster_tick_task = None
 
 @app.on_event("startup")
 async def start_monster_tick_loop():
+    """Lance monster_tick_loop en tache de fond au demarrage du serveur."""
     global monster_tick_task
     monster_tick_task = asyncio.create_task(monster_tick_loop())
-    
+
 @app.on_event("shutdown")
 async def stop_monster_tick_loop():
+    """Arrete proprement la tache de fond a l'extinction du serveur (evite qu'elle tourne dans le vide)."""
     global monster_tick_task
-    
+
     if monster_tick_task is not None:
         monster_tick_task.cancel()
     
