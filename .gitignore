@@ -2,3 +2,7 @@
 __pycache__/
 *.pyc
 .env
+db_connect.bat
+build/
+dist/
+*.spec
